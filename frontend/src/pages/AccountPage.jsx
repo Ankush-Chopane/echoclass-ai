@@ -33,13 +33,15 @@ export function AccountPage() {
   }
 
   return (
-    <div className="max-w-xl mx-auto flex flex-col gap-6">
-      <h1 className="text-2xl font-black text-white">Account</h1>
-      <p className="text-sm text-slate-300">{user.name} · {user.email} · {user.role}</p>
-      {msg.text && <p role={msg.kind === 'error' ? 'alert' : 'status'} className={`text-sm ${msg.kind === 'error' ? 'text-rose-300' : 'text-emerald-300'}`}>{msg.text}</p>}
+    <div className="max-w-xl mx-auto flex flex-col gap-5">
+      <header className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/35 border border-slate-800 shadow-lg">
+        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Account</h1>
+        <p className="text-sm text-slate-300 mt-1">{user.name} · {user.email} · <span className="capitalize font-semibold text-emerald-300">{user.role}</span></p>
+      </header>
+      {msg.text && <p role={msg.kind === 'error' ? 'alert' : 'status'} className={`p-3.5 rounded-xl border text-sm ${msg.kind === 'error' ? 'bg-rose-500/10 border-rose-500/30 text-rose-300' : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'}`}>{msg.text}</p>}
 
-      <form onSubmit={changePassword} className="p-5 rounded-xl bg-slate-900 border border-slate-800 flex flex-col gap-3" noValidate>
-        <h2 className="text-sm font-bold">Change password</h2>
+      <form onSubmit={changePassword} className="p-5 sm:p-6 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col gap-3.5" noValidate>
+        <h2 className="text-sm font-bold text-white">Change password</h2>
         <Input label="Current password" type="password" name="current" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
         <Input label="New password" type="password" name="new" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} helperText="At least 6 characters." />
         <Button type="submit" loading={busy}>Change password</Button>

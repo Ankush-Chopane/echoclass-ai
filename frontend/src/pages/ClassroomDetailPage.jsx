@@ -36,6 +36,14 @@ export function ClassroomDetailPage() {
   const [replacement, setReplacement] = useState('');
   const [confirm, setConfirm] = useState(null);       // { title, text, label, run }
   const [retention, setRetention] = useState('0');
+  const [copiedCode, setCopiedCode] = useState(false);
+
+  const copyCode = () => {
+    if (!cls?.code) return;
+    navigator.clipboard?.writeText(cls.code);
+    setCopiedCode(true);
+    setTimeout(() => setCopiedCode(false), 1800);
+  };
 
   const loadClass = useCallback(async () => {
     try {
@@ -98,34 +106,40 @@ export function ClassroomDetailPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="p-6 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <header className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/40 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl shadow-black/20">
         <div>
-          <Link to="/dashboard" className="text-xs text-slate-400 hover:text-white">← Dashboard</Link>
-          <h1 className="text-2xl font-black text-white">{cls.name}</h1>
-          <p className="text-xs text-slate-400 mt-1">{cls.subject ? `${cls.subject} · ` : ''}Teacher: {cls.teacher_name} · Created {new Date(cls.created_at).toLocaleDateString()}</p>
+          <Link to="/dashboard" className="text-xs font-semibold text-slate-400 hover:text-emerald-300 transition-colors">← Back to Dashboard</Link>
+          <div className="flex flex-wrap items-center gap-2.5 mt-1">
+            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">{cls.name}</h1>
+            {cls.subject && <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">{cls.subject}</span>}
+          </div>
+          <p className="text-xs text-slate-400 mt-1.5">Teacher: {cls.teacher_name} · Created {new Date(cls.created_at).toLocaleDateString()}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           {isTeacher && (
-            <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-xl text-xs">
+            <div className="flex items-center gap-2 bg-slate-950 border border-slate-800 px-3 py-2 rounded-xl text-xs">
               <span className="text-slate-400">Join code:</span>
-              <code className="text-emerald-400 font-mono font-bold text-sm tracking-wider" aria-label={`Join code ${cls.code.split('').join(' ')}`}>{cls.code}</code>
-              <button type="button" onClick={rotate} className="text-slate-400 hover:text-white" aria-label="Change join code" title="Change join code">🔄</button>
+              <code className="text-emerald-300 font-mono font-bold text-sm tracking-wider" aria-label={`Join code ${cls.code.split('').join(' ')}`}>{cls.code}</code>
+              <button type="button" onClick={copyCode} className="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold">
+                {copiedCode ? 'Copied ✓' : 'Copy'}
+              </button>
+              <button type="button" onClick={rotate} className="text-slate-400 hover:text-white px-1" aria-label="Change join code" title="Change join code">🔄</button>
             </div>
           )}
           {live ? (
-            <Link to={`/classrooms/${id}/live`}><Button className="font-bold">{isTeacher ? 'Resume live lecture' : 'Join live lecture'} 🎙️</Button></Link>
+            <Link to={`/classrooms/${id}/live`}><Button size="md" className="font-bold">{isTeacher ? 'Resume live lecture' : 'Join live lecture'} 🎙️</Button></Link>
           ) : isTeacher ? (
-            <Button onClick={() => { setTitle(''); setFormError(''); setStartOpen(true); }} className="font-bold">+ Start lecture</Button>
+            <Button size="md" onClick={() => { setTitle(''); setFormError(''); setStartOpen(true); }} className="font-bold">+ Start lecture</Button>
           ) : <StatusBadge status="ended" label="No lecture right now" />}
         </div>
       </header>
 
-      {message && <div role="status" className="p-3 rounded-lg border border-slate-700 bg-slate-900 text-sm text-slate-200 flex justify-between"><span>{message}</span><button type="button" onClick={() => setMessage('')} aria-label="Dismiss message">✕</button></div>}
+      {message && <div role="status" className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-sm text-emerald-200 flex justify-between items-center"><span>{message}</span><button type="button" onClick={() => setMessage('')} aria-label="Dismiss message" className="px-2 hover:text-white">✕</button></div>}
 
-      <div role="tablist" aria-label="Classroom sections" className="flex items-center gap-4 border-b border-slate-800">
+      <div role="tablist" aria-label="Classroom sections" className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-800/80">
         {tabs.map(([key, label]) => (
           <button key={key} role="tab" id={`tab-${key}`} aria-selected={tab === key} aria-controls={`panel-${key}`} onClick={() => { setTab(key); setFormError(''); }}
-            className={`pb-3 text-sm font-bold border-b-2 ${tab === key ? 'border-emerald-500 text-emerald-400' : 'border-transparent text-slate-400 hover:text-slate-200'}`}>
+            className={`px-3.5 py-2 rounded-t-xl text-sm font-bold whitespace-nowrap border-b-2 transition-colors ${tab === key ? 'border-emerald-500 text-emerald-300 bg-emerald-500/10' : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'}`}>
             {label}{key === 'vocab' ? ` (${cls.vocab?.length || 0})` : key === 'students' ? ` (${cls.roster?.length || 0})` : ''}
           </button>
         ))}

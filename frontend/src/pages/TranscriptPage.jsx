@@ -88,15 +88,15 @@ export function TranscriptPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="p-6 rounded-2xl bg-slate-900 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <header className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/35 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xl shadow-black/20">
         <div>
-          <Link to={`/classrooms/${classroom.id}`} className="text-xs text-slate-400 hover:text-white">← {classroom.name}</Link>
-          <h1 className="text-2xl font-black text-white">{session.title}</h1>
-          <p className="text-xs text-slate-400 mt-1">{new Date(session.started_at).toLocaleString()} · {meta.captionCount} captions · {mmss(summary.stats.durationMs)} · {summary.stats.words} words{summary.stats.wordsPerMinute ? ` · ${summary.stats.wordsPerMinute} words/min` : ''} · {totalRequests} student requests</p>
+          <Link to={`/classrooms/${classroom.id}`} className="text-xs font-semibold text-slate-400 hover:text-emerald-300 transition-colors">← {classroom.name}</Link>
+          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-1">{session.title}</h1>
+          <p className="text-xs text-slate-400 mt-1.5">{new Date(session.started_at).toLocaleString()} · {meta.captionCount} captions · {mmss(summary.stats.durationMs)} · {summary.stats.words} words{summary.stats.wordsPerMinute ? ` · ${summary.stats.wordsPerMinute} words/min` : ''} · {totalRequests} student requests</p>
         </div>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Download transcript">
-          {EXPORT_FORMATS.map(({ format, description }) => <Button key={format} variant="secondary" size="sm" title={`Download ${description}`} aria-label={`Download transcript as ${description}`} onClick={() => download(format)}>Download {format.toUpperCase()}</Button>)}
-          {isTeacher && <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>Delete</Button>}
+          {EXPORT_FORMATS.map(({ format, description }) => <Button key={format} variant="secondary" size="sm" title={`Download ${description}`} aria-label={`Download transcript as ${description}`} onClick={() => download(format)}>⬇ {format.toUpperCase()}</Button>)}
+          {isTeacher && <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>🗑 Delete</Button>}
         </div>
       </header>
       <div role="status" aria-live="polite" className="text-xs text-emerald-300 min-h-[1rem]">{notice}</div>

@@ -39,13 +39,13 @@ export function DemoPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="p-6 rounded-2xl bg-slate-900 border border-slate-800">
+      <header className="p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/35 border border-slate-800 shadow-xl shadow-black/20">
         <StatusBadge status="warning" label="DEMO · nothing is sent or saved" />
-        <h1 className="text-2xl font-black text-white mt-2">Try EchoClass AI</h1>
-        <p className="text-sm text-slate-400 mt-1">Play a pre-written sample lecture to see how captions look, or use your own microphone and camera. Everything here stays in your browser. <Link to="/register" className="underline text-emerald-300">Create an account</Link> to run a real class.</p>
-        <div className="flex flex-wrap gap-2 mt-4">
-          <Button size="sm" onClick={() => setPlaying((p) => !p)} disabled={next >= SAMPLE.length && !playing}>{playing ? 'Pause sample' : next === 0 ? '▶ Play sample lecture' : '▶ Continue sample'}</Button>
-          <Button size="sm" variant="secondary" onClick={reset}>Reset</Button>
+        <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight mt-2.5">Try EchoClass AI</h1>
+        <p className="text-sm text-slate-300 mt-1 max-w-2xl">Play a pre-written sample lecture to see how captions look, or use your own microphone and camera. Everything here stays in your browser. <Link to="/register" className="underline text-emerald-300 font-semibold">Create an account</Link> to run a real class.</p>
+        <div className="flex flex-wrap gap-2.5 mt-4">
+          <Button size="sm" onClick={() => setPlaying((p) => !p)} disabled={next >= SAMPLE.length && !playing}>{playing ? '⏸ Pause sample' : next === 0 ? '▶ Play sample lecture' : '▶ Continue sample'}</Button>
+          <Button size="sm" variant="secondary" onClick={reset}>↺ Reset</Button>
           <Button size="sm" variant={mic.listening ? 'danger' : 'secondary'} aria-pressed={mic.listening} onClick={mic.listening ? mic.stop : mic.start} disabled={!mic.supported}>{mic.listening ? '■ Stop microphone' : '🎙 Use my microphone'}</Button>
         </div>
         {!mic.supported && <p className="text-xs text-amber-300 mt-2">This browser has no speech recognition (Firefox). Use Chrome, Edge or Safari for the microphone demo.</p>}
