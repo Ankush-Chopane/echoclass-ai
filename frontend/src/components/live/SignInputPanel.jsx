@@ -7,6 +7,24 @@ import { Button } from '../common/Button';
 const BY_ID = Object.fromEntries(SUPPORTED_GESTURES.map((g) => [g.id, g]));
 const FINGERS = ['thumb', 'index', 'middle', 'ring', 'pinky'];
 const AUTO_SEND_MS = 2800;
+const PHRASES_KEY = 'echoclass_quick_phrases';
+const DEFAULT_PHRASES = [
+  'Can you repeat that?',
+  'May I answer?',
+  'I have a doubt',
+  "I can't see the board"
+];
+
+function loadPhrases() {
+  try {
+    const raw = localStorage.getItem(PHRASES_KEY);
+    if (!raw) return DEFAULT_PHRASES;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length ? parsed.slice(0, 12) : DEFAULT_PHRASES;
+  } catch {
+    return DEFAULT_PHRASES;
+  }
+}
 
 const STATUS_TEXT = { off: 'Off', starting: 'Starting…', 'loading-model': 'Loading model…', running: 'Active', error: 'Unavailable' };
 const PERMISSION_TEXT = { granted: 'Allowed', denied: 'Blocked', prompt: 'Ask on start', unknown: 'Asked on use' };
@@ -19,6 +37,9 @@ export function SignInputPanel({ onSend, onRequest, sendRaw, disabled = false, c
   const [buffer, setBuffer] = useState([]);              // [{ text, via: 'gesture' | 'phrase' | 'typed' }]
   const [auto, setAuto] = useState(true);
   const [typed, setTyped] = useState('');
+  const [phrases, setPhrases] = useState(loadPhrases);
+  const [newPhrase, setNewPhrase] = useState('');
+  const [addingPhrase, setAddingPhrase] = useState(false);
   const bufRef = useRef(buffer); bufRef.current = buffer;
   const timer = useRef(null);
   const sendRawRef = useRef(sendRaw); sendRawRef.current = sendRaw;
@@ -93,6 +114,19 @@ export function SignInputPanel({ onSend, onRequest, sendRaw, disabled = false, c
   }
 
   const sendTyped = (e) => { e.preventDefault(); const v = typed.trim(); if (!v) return; setTyped(''); onSend(v, 'student'); };
+  const savePhrases = (next) => {
+    setPhrases(next);
+    try { localStorage.setItem(PHRASES_KEY, JSON.stringify(next)); } catch { /* ignore storage errors */ }
+  };
+  const addCustomPhrase = (e) => {
+    e.preventDefault();
+    const clean = newPhrase.trim().slice(0, 80);
+    if (!clean) return;
+    if (!phrases.includes(clean)) savePhrases([...phrases, clean].slice(0, 12));
+    setNewPhrase('');
+    setAddingPhrase(false);
+  };
+  const removeCustomPhrase = (p) => savePhrases(phrases.filter((x) => x !== p));
 
   return (
     <section className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col gap-3.5 shadow-lg shadow-black/20" aria-labelledby="sign-h">
@@ -168,6 +202,51 @@ export function SignInputPanel({ onSend, onRequest, sendRaw, disabled = false, c
         <input id="typed-msg" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={300} disabled={disabled} placeholder="Type a message to the class…" className="flex-1 bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/70" />
         <Button type="submit" size="sm" disabled={disabled || !typed.trim()}>Send</Button>
       </form>
+
+      {/* One-tap personal quick phrases for non-speaking students */}
+      <div className="rounded-xl bg-slate-950/60 border border-slate-800/80 p-2.5 flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-bold text-slate-300">⚡ 1-Tap Quick Phrases</span>
+          <button type="button" onClick={() => setAddingPhrase((v) => !v)} className="text-[11px] font-semibold text-emerald-300 hover:underline">
+            {addingPhrase ? 'Cancel' : '+ Add custom'}
+          </button>
+        </div>
+        {addingPhrase && (
+          <form onSubmit={addCustomPhrase} className="flex gap-1.5">
+            <input
+              value={newPhrase}
+              onChange={(e) => setNewPhrase(e.target.value)}
+              maxLength={80}
+              placeholder="Save a phrase you use often…"
+              className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-100"
+            />
+            <Button type="submit" size="sm" disabled={!newPhrase.trim()}>Save</Button>
+          </form>
+        )}
+        <div className="flex flex-wrap gap-1.5">
+          {phrases.map((p) => (
+            <span key={p} className="inline-flex items-center rounded-lg bg-slate-900 border border-slate-800 hover:border-emerald-500/50 transition-colors">
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => onSend(p, 'student')}
+                className="px-2.5 py-1 text-[11px] font-medium text-slate-200 hover:text-white text-left"
+                title="Tap to send immediately"
+              >
+                {p}
+              </button>
+              <button
+                type="button"
+                onClick={() => removeCustomPhrase(p)}
+                aria-label={`Remove quick phrase ${p}`}
+                className="pr-1.5 text-[10px] text-slate-500 hover:text-rose-400"
+              >
+                ✕
+              </button>
+            </span>
+          ))}
+        </div>
+      </div>
 
       {!compact && (
         <details className="text-xs rounded-xl bg-slate-950/60 border border-slate-800/80 p-3">

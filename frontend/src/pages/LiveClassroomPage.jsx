@@ -31,10 +31,36 @@ const SOURCE_STYLE = {
   speech: { icon: '🎙️', label: 'speech', border: 'border-l-4 border-l-emerald-500' }
 };
 
+const ATTENTION_WORDS = ['important', 'exam', 'test', 'quiz', 'homework', 'assignment', 'remember', 'deadline', 'attention', 'question'];
+
+function speakText(text, lang = 'en-IN') {
+  if (typeof window === 'undefined' || !window.speechSynthesis || !text) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    u.rate = 1;
+    window.speechSynthesis.speak(u);
+  } catch { /* ignore TTS errors */ }
+}
+
+function renderHighlightedCaption(text, firstName) {
+  const words = firstName && firstName.length >= 3 ? [...ATTENTION_WORDS, firstName] : ATTENTION_WORDS;
+  const escaped = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const re = new RegExp(`\\b(${escaped.join('|')})\\b`, 'gi');
+  const parts = String(text || '').split(re);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) => (
+    i % 2 === 1
+      ? <mark key={i} className="bg-amber-400/25 text-amber-200 border border-amber-400/40 rounded px-1 font-bold">{part}</mark>
+      : part
+  ));
+}
+
 export function LiveClassroomPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { isTeacher } = useAuth();
+  const { user, isTeacher } = useAuth();
   const { captionSize, focusMode, toggleFocusMode } = useAccessibility();
 
   const [classroom, setClassroom] = useState(null);
@@ -54,6 +80,13 @@ export function LiveClassroomPage() {
   const [camFilter, setCamFilter] = useState('all'); // all | on
   const [camCollapsed, setCamCollapsed] = useState(false);
   const [nowTick, setNowTick] = useState(() => Date.now());
+  const [autoSpeakAlerts, setAutoSpeakAlerts] = useState(false);
+  const [cueAlertsEnabled, setCueAlertsEnabled] = useState(true);
+  const [attentionCue, setAttentionCue] = useState(null);
+  const [askingCapId, setAskingCapId] = useState(null);
+  const [askText, setAskText] = useState('');
+  const lastSpokenAlertId = useRef(null);
+  const lastSeenCapId = useRef(null);
   const cooldown = useRef({});
   const scroller = useRef(null);
   const stick = useRef(true);
@@ -127,6 +160,43 @@ export function LiveClassroomPage() {
     return () => timers.forEach(clearTimeout);
   }, [isTeacher, studentAlerts, ws.dismissStudentAlert]);
   useEffect(() => { if (status === 'ended' || status === 'failed') stopAll(); }, [status, stopAll]);
+
+  useEffect(() => {
+    if (!isTeacher || !autoSpeakAlerts || !studentAlerts.length) return;
+    const latest = studentAlerts[studentAlerts.length - 1];
+    if (!latest || latest.id === lastSpokenAlertId.current) return;
+    lastSpokenAlertId.current = latest.id;
+    const reqLabel = latest.kind === 'request' ? (REQUEST_BUTTONS.find(([k]) => k === latest.request)?.[2] || 'needs attention') : latest.text;
+    speakText(`${latest.speaker} says: ${reqLabel}`, language);
+  }, [isTeacher, autoSpeakAlerts, studentAlerts, language]);
+
+  const studentFirstName = !isTeacher && user?.name ? String(user.name).trim().split(/\s+/)[0] : '';
+  useEffect(() => {
+    if (isTeacher || !captions.length) return;
+    const latest = captions[captions.length - 1];
+    if (!latest || latest.id === lastSeenCapId.current) return;
+    const isInitialLoad = lastSeenCapId.current === null;
+    lastSeenCapId.current = latest.id;
+    if (isInitialLoad || (latest.source !== 'speech' && latest.source !== 'typed')) return;
+    const words = studentFirstName && studentFirstName.length >= 3 ? [...ATTENTION_WORDS, studentFirstName] : ATTENTION_WORDS;
+    const escaped = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    const re = new RegExp(`\\b(${escaped.join('|')})\\b`, 'i');
+    const match = latest.text.match(re);
+    if (match && cueAlertsEnabled) {
+      const mentionedName = studentFirstName && match[1].toLowerCase() === studentFirstName.toLowerCase();
+      setAttentionCue({
+        label: mentionedName ? `Teacher mentioned "${studentFirstName}"` : `Key cue: "${match[1]}"`,
+        text: latest.text
+      });
+      try { navigator.vibrate?.([120, 60, 120]); } catch { /* ignore */ }
+    }
+  }, [isTeacher, captions, studentFirstName, cueAlertsEnabled]);
+
+  useEffect(() => {
+    if (!attentionCue) return undefined;
+    const t = setTimeout(() => setAttentionCue(null), 6000);
+    return () => clearTimeout(t);
+  }, [attentionCue]);
 
   useEffect(() => { const el = scroller.current; if (el && stick.current) el.scrollTop = el.scrollHeight; }, [captions, interim, localInterim]);
   const onScroll = () => {
@@ -245,7 +315,17 @@ export function LiveClassroomPage() {
               </Button>
             </>
           ) : (
-            <Button variant="secondary" size="sm" onClick={() => navigate(`/classrooms/${id}`)}>Leave class</Button>
+            <>
+              <Button
+                variant={cueAlertsEnabled ? 'secondary' : 'ghost'}
+                size="sm"
+                onClick={() => setCueAlertsEnabled((v) => !v)}
+                title="Flash & vibrate when teacher says your name or important cue words"
+              >
+                {cueAlertsEnabled ? '📳 Cue Alerts: ON' : '📳 Cue Alerts: OFF'}
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => navigate(`/classrooms/${id}`)}>Leave class</Button>
+            </>
           )}
         </div>
       </header>
@@ -282,7 +362,10 @@ export function LiveClassroomPage() {
                         {isRequest ? requestLabel || 'Needs your attention' : notification.text}
                         {!isRequest && notification.source === 'sign' && <span className="ml-1 text-xs text-purple-300">(hand gesture)</span>}
                       </p>
-                      <Button size="sm" className="mt-2" onClick={() => mic.start()} disabled={readOnly}>🎙 Start microphone to reply</Button>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <Button size="sm" onClick={() => mic.start()} disabled={readOnly}>🎙 Start microphone to reply</Button>
+                        <Button size="sm" variant="secondary" onClick={() => speakText(`${notification.speaker} says: ${isRequest ? requestLabel || 'Needs your attention' : notification.text}`, language)}>🔊 Speak</Button>
+                      </div>
                     </li>
                   );
                 })}
@@ -309,9 +392,18 @@ export function LiveClassroomPage() {
                   </div>
                   <button type="button" onClick={() => ws.dismissStudentAlert(alert.id)} aria-label="Dismiss student alert" className="shrink-0 rounded-lg px-2 py-1 text-slate-300 hover:bg-slate-800 hover:text-white">✕</button>
                 </div>
-                {micOn
-                  ? <p role="status" className="mt-2 text-xs text-emerald-300 font-medium">Microphone is on — speak your reply.</p>
-                  : <Button size="sm" className="mt-2.5" onClick={() => mic.start()} disabled={readOnly}>🎙 Start mic to reply</Button>}
+                <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                  {micOn
+                    ? <p role="status" className="text-xs text-emerald-300 font-medium">Mic on — speak your reply.</p>
+                    : <Button size="sm" onClick={() => mic.start()} disabled={readOnly}>🎙 Start mic to reply</Button>}
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => speakText(`${alert.speaker} says: ${isRequest ? requestLabel || 'Needs your attention' : alert.text}`, language)}
+                  >
+                    🔊 Speak
+                  </Button>
+                </div>
               </section>
             );
           })}
@@ -473,11 +565,17 @@ export function LiveClassroomPage() {
           )}
 
           {/* Live Captions Stream */}
-          <section className={`relative flex-col bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-xl ${mobileTab === 'stage' ? 'flex' : 'hidden lg:flex'} ${showVideoStage ? 'h-[45vh] sm:h-[48vh] min-h-[260px]' : 'h-[60vh] lg:h-[calc(100vh-14rem)] min-h-[320px]'}`} aria-label="Live captions">
+          <section className={`relative flex-col bg-slate-950 rounded-2xl overflow-hidden shadow-xl transition-all ${attentionCue ? 'border-2 border-amber-400 ring-2 ring-amber-400/40' : 'border border-slate-800'} ${mobileTab === 'stage' ? 'flex' : 'hidden lg:flex'} ${showVideoStage ? 'h-[45vh] sm:h-[48vh] min-h-[260px]' : 'h-[60vh] lg:h-[calc(100vh-14rem)] min-h-[320px]'}`} aria-label="Live captions">
             <div className="px-4 py-2.5 border-b border-slate-800 bg-slate-900/70 flex justify-between items-center text-xs text-slate-400">
               <span className="font-semibold text-slate-200 flex items-center gap-1.5">💬 Live captions</span>
               <span>Text size: <b className="text-slate-200">{captionSize}px</b></span>
             </div>
+            {attentionCue && (
+              <div role="status" aria-live="assertive" className="px-4 py-2 bg-amber-500/20 border-b border-amber-400/40 flex items-center justify-between gap-2 text-xs text-amber-200 animate-fade-in">
+                <span className="font-bold truncate">⚡ {attentionCue.label}</span>
+                <button type="button" onClick={() => setAttentionCue(null)} aria-label="Dismiss cue" className="text-amber-200 hover:text-white px-1.5">✕</button>
+              </div>
+            )}
             <div ref={scroller} onScroll={onScroll} className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3" role="log" aria-live="off" tabIndex={0} aria-label="Caption history">
               {captions.length === 0 && !interim && !localInterim && (
                 <p className="h-full flex items-center justify-center text-slate-400 text-sm italic text-center px-6">
@@ -502,10 +600,38 @@ export function LiveClassroomPage() {
                         </>) : (<>
                           <button type="button" onClick={() => flag(cap, 'confusing')} disabled={readOnly} aria-label={`Mark “${cap.text.slice(0, 40)}” as confusing`} className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border transition-colors ${f.confusing ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-slate-800 text-slate-300 border-slate-700 hover:text-white'}`}>❓ {f.confusing || 'Confusing'}</button>
                           <button type="button" onClick={() => flag(cap, 'important')} disabled={readOnly} aria-label={`Mark “${cap.text.slice(0, 40)}” as important`} className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border transition-colors ${f.important ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-slate-800 text-slate-300 border-slate-700 hover:text-white'}`}>⭐ {f.important || 'Important'}</button>
+                          {(cap.source === 'speech' || cap.source === 'typed') && (
+                            <button type="button" onClick={() => { setAskingCapId(askingCapId === cap.id ? null : cap.id); setAskText(''); }} disabled={readOnly} className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border transition-colors ${askingCapId === cap.id ? 'bg-blue-500/20 text-blue-300 border-blue-500/40' : 'bg-slate-800 text-slate-300 border-slate-700 hover:text-white'}`}>💬 Ask</button>
+                          )}
                         </>)}
                       </span>
                     </div>
-                    <p style={{ fontSize: `${captionSize}px`, lineHeight: 1.35 }} className="font-medium text-slate-100">{cap.text}</p>
+                    <p style={{ fontSize: `${captionSize}px`, lineHeight: 1.35 }} className="font-medium text-slate-100">
+                      {!isTeacher && (cap.source === 'speech' || cap.source === 'typed') ? renderHighlightedCaption(cap.text, studentFirstName) : cap.text}
+                    </p>
+                    {!isTeacher && askingCapId === cap.id && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const snippet = cap.text.slice(0, 45) + (cap.text.length > 45 ? '…' : '');
+                          const q = askText.trim() || 'Can you explain this part?';
+                          studentSend(`About "${snippet}": ${q}`, 'student');
+                          setAskingCapId(null);
+                          setAskText('');
+                        }}
+                        className="mt-2.5 flex gap-2"
+                      >
+                        <input
+                          value={askText}
+                          onChange={(e) => setAskText(e.target.value)}
+                          maxLength={200}
+                          placeholder="Ask about this line (or press Send)…"
+                          className="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100"
+                          autoFocus
+                        />
+                        <Button type="submit" size="sm">Send</Button>
+                      </form>
+                    )}
                   </article>
                 );
               })}
@@ -566,6 +692,15 @@ export function LiveClassroomPage() {
                     <input id="typed-caption" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={300} disabled={readOnly} placeholder="Type a caption (e.g. [bell rings])" className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-100" />
                     <Button type="submit" size="sm" disabled={readOnly || !typed.trim()}>Send</Button>
                   </form>
+                  <button
+                    type="button"
+                    onClick={() => setAutoSpeakAlerts((v) => !v)}
+                    aria-pressed={autoSpeakAlerts}
+                    className={`w-full px-3 py-2 rounded-xl border text-xs font-semibold flex items-center justify-between transition-colors ${autoSpeakAlerts ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-700'}`}
+                  >
+                    <span>🔊 Auto-read student signs aloud</span>
+                    <span>{autoSpeakAlerts ? 'ON' : 'OFF'}</span>
+                  </button>
                 </section>
 
                 <section className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col gap-2.5 shadow-lg shadow-black/20" aria-labelledby="audio-h">
