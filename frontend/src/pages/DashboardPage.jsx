@@ -6,6 +6,7 @@ import { Button } from '../components/common/Button';
 import { Input } from '../components/common/Input';
 import { Modal } from '../components/common/Modal';
 import { StatusBadge, LoadingIndicator, EmptyState } from '../components/common/StatusBadge';
+import { SignGuideModal } from '../components/common/SignGuideModal';
 import { createClassroomSchema, joinClassroomSchema } from '../schemas/classroom.schema';
 import { SUPPORTED_LANGUAGES } from '@echoclass/shared/constants';
 
@@ -19,6 +20,28 @@ export function DashboardPage() {
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
   const [copiedKey, setCopiedKey] = useState('');
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [guideFirstTime, setGuideFirstTime] = useState(false);
+
+  // Show the supported hand-sign guide automatically once for first-time students.
+  useEffect(() => {
+    if (isTeacher || !user?.id) return;
+    const key = `echoclass_seen_sign_guide_${user.id}`;
+    try {
+      if (!localStorage.getItem(key)) {
+        setGuideFirstTime(true);
+        setGuideOpen(true);
+      }
+    } catch { /* ignore storage errors */ }
+  }, [isTeacher, user?.id]);
+
+  const closeGuide = () => {
+    setGuideOpen(false);
+    if (!isTeacher && user?.id) {
+      try { localStorage.setItem(`echoclass_seen_sign_guide_${user.id}`, '1'); } catch { /* ignore */ }
+    }
+    setGuideFirstTime(false);
+  };
 
   const load = useCallback(async () => {
     try { setData(await api.getDashboard()); setError(''); }
@@ -74,9 +97,16 @@ export function DashboardPage() {
               : 'Join a class with your teacher’s 6-character code, follow live captions, and respond with sign gestures or text.'}
           </p>
         </div>
-        <Button onClick={() => open(isTeacher ? 'create' : 'join')} size="lg" className="font-bold shrink-0">
-          {isTeacher ? '+ Create classroom' : '+ Join with code'}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {!isTeacher && (
+            <Button variant="secondary" size="lg" onClick={() => { setGuideFirstTime(false); setGuideOpen(true); }} className="font-semibold">
+              🤟 Sign Guide
+            </Button>
+          )}
+          <Button onClick={() => open(isTeacher ? 'create' : 'join')} size="lg" className="font-bold">
+            {isTeacher ? '+ Create classroom' : '+ Join with code'}
+          </Button>
+        </div>
       </header>
 
       {isTeacher && data?.totals && (
@@ -228,6 +258,8 @@ export function DashboardPage() {
           <div className="flex justify-end gap-2 pt-2"><Button variant="ghost" onClick={() => setModal(null)}>Cancel</Button><Button type="submit" loading={busy}>Join classroom</Button></div>
         </form>
       </Modal>
+
+      {!isTeacher && <SignGuideModal isOpen={guideOpen} onClose={closeGuide} firstTime={guideFirstTime} />}
     </div>
   );
 }

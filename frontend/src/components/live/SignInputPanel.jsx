@@ -249,8 +249,8 @@ export function SignInputPanel({ onSend, onRequest, sendRaw, disabled = false, c
       </div>
 
       {!compact && (
-        <details className="text-xs rounded-xl bg-slate-950/60 border border-slate-800/80 p-3">
-          <summary className="cursor-pointer text-slate-200 font-semibold select-none">Quick phrases &amp; sign dictionary</summary>
+        <details open className="text-xs rounded-xl bg-slate-950/60 border border-slate-800/80 p-3">
+          <summary className="cursor-pointer text-slate-200 font-semibold select-none">🤟 Quick phrases &amp; sign dictionary ({SUPPORTED_GESTURES.length} signs)</summary>
           <p className="text-[11px] text-slate-400 mt-1.5 mb-2.5">Tap a shortcut below or show its hand pose to the camera.</p>
           <div className="grid grid-cols-2 gap-2">
             {SUPPORTED_GESTURES.map((g) => (
