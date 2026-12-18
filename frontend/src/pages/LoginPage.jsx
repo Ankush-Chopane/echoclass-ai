@@ -109,7 +109,7 @@ export function LoginPage() {
                 label="Email Address"
                 name="email"
                 type="email"
-                placeholder="student@example.com"
+                placeholder="yourname@gmail.com"
                 value={formData.email}
                 onChange={handleChange}
                 error={errors.email}

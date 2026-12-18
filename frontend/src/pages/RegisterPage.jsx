@@ -79,7 +79,7 @@ export function RegisterPage() {
           <Input
             label="Full Name"
             name="name"
-            placeholder="Alex Rivera"
+            placeholder="Your full name"
             value={formData.name}
             onChange={handleChange}
             error={errors.name}
@@ -91,7 +91,7 @@ export function RegisterPage() {
             label="Email Address"
             name="email"
             type="email"
-            placeholder="alex@university.edu"
+            placeholder="yourname@gmail.com"
             value={formData.email}
             onChange={handleChange}
             error={errors.email}
