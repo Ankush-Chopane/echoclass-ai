@@ -54,7 +54,7 @@ export function LoginPage() {
         <section className="lg:col-span-6 flex flex-col gap-5 text-center lg:text-left px-2">
           <div className="inline-flex items-center gap-2 self-center lg:self-start px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-semibold">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-            Real-time Accessible Classroom
+            Sign Language &amp; Speech-to-Text Classroom Assistant
           </div>
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight leading-tight">
             Every Word. Every Gesture.{' '}

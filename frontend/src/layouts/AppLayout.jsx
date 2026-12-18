@@ -17,7 +17,7 @@ export function AppLayout() {
       </main>
       <footer className="border-t border-slate-800/70 py-5 text-center text-xs text-slate-400">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span className="font-semibold text-slate-300">EchoClass AI — Every Word. Every Gesture. Every Student Included.</span>
+          <span className="font-semibold text-slate-300">EchoClass AI — Sign Language &amp; Speech-to-Text Classroom Assistant</span>
           <span className="text-[11px] text-slate-500">Speech &amp; gesture recognition can make mistakes; they do not replace professional interpreters or captioners.</span>
         </div>
       </footer>

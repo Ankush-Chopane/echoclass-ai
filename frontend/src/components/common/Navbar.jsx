@@ -48,8 +48,11 @@ export function Navbar() {
               <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-black text-white text-lg shadow-md shadow-emerald-950/50 group-hover:scale-105 transition-transform">
                 E
               </span>
-              <span className="font-extrabold text-lg tracking-tight text-white flex items-center gap-1.5">
-                EchoClass <span className="text-emerald-300 font-bold text-[11px] px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30">AI</span>
+              <span className="flex flex-col leading-none">
+                <span className="font-extrabold text-lg tracking-tight text-white flex items-center gap-1.5">
+                  EchoClass <span className="text-emerald-300 font-bold text-[11px] px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30">AI</span>
+                </span>
+                <span className="hidden lg:block text-[10px] text-slate-400 font-medium mt-0.5">Sign Language &amp; Speech-to-Text Assistant</span>
               </span>
             </Link>
 
