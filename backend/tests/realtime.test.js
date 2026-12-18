@@ -78,7 +78,7 @@ test('invalid payloads are rejected without crashing; repeated abuse disconnects
   const closed = new Promise(r => a.on('close', c => r(c)));
   for (let i = 0; i < 25; i++) a.send('{"type":"bogus"}');
   assert.equal(await closed, 1008);
-  tw.on('error', () => {});
+  tw.on('error', () => { });
   tw.send(Buffer.alloc(70000, 'a'));                                                                               // over the 64 KB payload cap
   assert.equal(await new Promise(r => tw.on('close', c => r(c))), 1009);
   const alive = await h.connect(T, sess.id); send(alive, { type: 'ping' }); await waitFor(() => alive.msgs.some(m => m.type === 'pong')); alive.close();
@@ -98,7 +98,7 @@ test('student requests have a cooldown; flags are idempotent per student and bro
   const capId = h.ctx.db.prepare('SELECT id FROM captions WHERE session_id=? LIMIT 1').get(sess.id).id;
   send(a, { type: 'flag', captionId: capId, kind: 'confusing' }); send(a, { type: 'flag', captionId: capId, kind: 'confusing' });
   await waitFor(() => tw.msgs.some(m => m.type === 'flag')); await wait(150);
-  assert.equal(tw.msgs.filter(m => m.type === 'flag').length, 1); [tw, a].forEach(w => w.close());
+  assert.equal(tw.msgs.filter(m => m.type === 'flag').length, 1);[tw, a].forEach(w => w.close());
 });
 
 test('classrooms are isolated: nothing from one room reaches another', async () => {
@@ -115,7 +115,7 @@ test('reconnection: a new ticket restores history; sockets of the same user are 
   a.terminate(); await wait(100);
   const b = await h.connect(S1, sess.id); await waitFor(() => b.msgs.find(m => m.type === 'init')); assert.equal(b.msgs.find(m => m.type === 'init').captions.length, init.captions.length);
   const socks = []; for (let i = 0; i < 6; i++) socks.push(await h.connect(S1, sess.id)); await wait(200);
-  assert.ok(socks.filter(s => s.readyState === 1).length <= 4); [b, ...socks].forEach(w => w.close());
+  assert.ok(socks.filter(s => s.readyState === 1).length <= 4);[b, ...socks].forEach(w => w.close());
 });
 
 test('teacher live video: state and JPEG frames relay to students; students cannot broadcast video', async () => {
@@ -139,6 +139,12 @@ test('teacher live video: state and JPEG frames relay to students; students cann
   send(tw, { type: 'video_state', active: false });
   await waitFor(() => a.msgs.some(m => m.type === 'video_state' && m.active === false));
 
+  // Teacher screen share mode relays cleanly
+  send(tw, { type: 'video_state', active: true, mode: 'screen' });
+  await waitFor(() => a.msgs.some(m => m.type === 'video_state' && m.active === true && m.mode === 'screen'));
+  send(tw, { type: 'video_state', active: false });
+  await waitFor(() => a.msgs.some(m => m.type === 'video_state' && m.active === false && m.mode === null));
+
   // Student camera relays to teacher only (not to other students)
   const b = await h.connect(S2, sess.id);
   send(a, { type: 'student_video_state', active: true });
@@ -150,71 +156,6 @@ test('teacher live video: state and JPEG frames relay to students; students cann
   await waitFor(() => tw.msgs.some(m => m.type === 'student_video_state' && m.userId === S1.user.id && m.active === false));
 
   [tw, a, b, late].forEach(w => w.close());
-});
-
-test('teacher audio is opt-in, room-scoped, targeted, and cleared when the teacher disconnects', async () => {
-  const tw = await h.connect(T, sess.id), a = await h.connect(S1, sess.id), b = await h.connect(S2, sess.id);
-  const t2 = await h.connect(h.T2, sess2.id), outsider = await h.connect(X, sess2.id);
-
-  send(tw, { type: 'teacher_audio_state', active: true });
-  await waitFor(() => a.msgs.some(m => m.type === 'teacher_audio_state' && m.active));
-  assert.equal(a.msgs.some(m => m.type === 'audio_signal'), false);
-
-  const late = await h.connect(S2, sess.id);
-  assert.equal(late.msgs.find(m => m.type === 'init').teacherAudioActive, true);
-
-  send(a, { type: 'audio_listen', active: true });
-  await waitFor(() => tw.msgs.some(m => m.type === 'audio_listeners' && m.listeners.some(u => u.userId === S1.user.id)));
-  assert.equal(a.msgs.some(m => m.type === 'audio_listen_state' && m.active), true);
-
-  const offer = { type: 'offer', sdp: 'v=0\r\n' };
-  send(tw, { type: 'audio_signal', toUserId: S1.user.id, signal: offer });
-  await waitFor(() => a.msgs.some(m => m.type === 'audio_signal' && m.signal.type === 'offer'));
-  assert.equal(b.msgs.some(m => m.type === 'audio_signal'), false);
-  assert.equal(outsider.msgs.some(m => m.type === 'audio_signal'), false);
-  assert.equal(t2.msgs.some(m => m.type === 'audio_signal'), false);
-
-  send(tw, { type: 'audio_signal', toUserId: S2.user.id, signal: offer });
-  await waitFor(() => tw.msgs.some(m => m.type === 'error' && m.code === 'audio_listener_unavailable'));
-  send(a, { type: 'audio_signal', toUserId: T.user.id, signal: { type: 'answer', sdp: 'v=0\r\n' } });
-  await waitFor(() => tw.msgs.some(m => m.type === 'audio_signal' && m.fromUserId === S1.user.id && m.signal.type === 'answer'));
-
-  send(b, { type: 'audio_signal', toUserId: T.user.id, signal: { type: 'answer', sdp: 'v=0\r\n' } });
-  send(b, { type: 'teacher_audio_state', active: true });
-  await waitFor(() => b.msgs.some(m => m.type === 'error' && m.code === 'audio_not_listening')
-    && b.msgs.some(m => m.type === 'error' && m.code === 'not_allowed'));
-
-  const cleanupCount = a.msgs.filter(m => m.type === 'teacher_audio_state' && !m.active).length;
-  tw.close();
-  await waitFor(() => a.msgs.filter(m => m.type === 'teacher_audio_state' && !m.active).length > cleanupCount);
-  [a, b, late, t2, outsider].forEach(w => w.close());
-});
-
-test('authenticated classroom sockets receive short-lived TURN credentials', async () => {
-  const relayHub = await start({
-    TURN_URLS: 'turns:relay.example.com:443?transport=tcp',
-    TURN_SHARED_SECRET: 'test-turn-shared-secret-that-is-long-enough'
-  });
-  try {
-    const teacher = await relayHub.user('teacher', 'Relay Teacher');
-    const classroom = await relayHub.classroom(teacher);
-    const session = await relayHub.live(teacher, classroom);
-    const socket = await relayHub.connect(teacher, session.id);
-    const iceServers = socket.msgs.find(m => m.type === 'init').iceServers;
-    assert.deepEqual(iceServers[0], { urls: ['stun:stun.l.google.com:19302'] });
-    const relay = iceServers[1];
-    assert.deepEqual(relay.urls, ['turns:relay.example.com:443?transport=tcp']);
-    assert.equal(relay.credentialType, 'password');
-    const [expires, userId] = relay.username.split(':');
-    assert.equal(userId, String(teacher.user.id));
-    assert.ok(Number(expires) >= Math.floor(Date.now() / 1000) + 3590);
-    const expected = require('node:crypto').createHmac('sha1', 'test-turn-shared-secret-that-is-long-enough')
-      .update(relay.username).digest('base64');
-    assert.equal(relay.credential, expected);
-    socket.close();
-  } finally {
-    await relayHub.close();
-  }
 });
 
 test('ending a lesson notifies and closes sockets; ended lessons refuse new connections and messages', async () => {

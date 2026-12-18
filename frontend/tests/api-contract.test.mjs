@@ -53,7 +53,7 @@ test('config is public and describes the server', async () => {
   store.clear();
   const cfg = await api.getConfig();
   assert.equal(cfg.teacherInviteRequired, true);
-  assert.ok(Array.isArray(cfg.languages) && cfg.languages.length >= 10);
+  assert.ok(Array.isArray(cfg.languages) && cfg.languages.length === 4);
   assert.equal(cfg.aiSummaries, true);
   assert.ok(!JSON.stringify(cfg).includes('modelPath'));
 });

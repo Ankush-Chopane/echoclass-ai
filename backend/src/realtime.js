@@ -214,9 +214,11 @@ function createHub({ db, loadUser, access, server, allowedOrigins = [], ice }) {
 
       if (teacher && m.type === 'video_state') {
         const active = Boolean(m.active);
-        const state = { active, speaker: active ? user.name : null };
+        const mode = active ? (m.mode === 'screen' ? 'screen' : 'camera') : null;
+        const state = { active, speaker: active ? user.name : null, mode };
         roomVideo.set(sid, state);
         ws.videoActive = active;
+        ws.videoMode = mode;
         broadcast(sid, { type: 'video_state', ...state }, ws);
         return;
       }
@@ -225,8 +227,9 @@ function createHub({ db, loadUser, access, server, allowedOrigins = [], ice }) {
         if (typeof m.data !== 'string' || m.data.length > 58000 || !m.data.startsWith('data:image/jpeg;base64,')) return violation('bad_video');
         if (ws.lastVideoAt && now - ws.lastVideoAt < 70) return; // cap relay to ~14 fps
         ws.lastVideoAt = now;
-        if (!ws.videoActive) { ws.videoActive = true; roomVideo.set(sid, { active: true, speaker: user.name }); }
-        broadcast(sid, { type: 'video_frame', speaker: user.name, data: m.data }, ws);
+        const mode = m.mode === 'screen' ? 'screen' : (ws.videoMode || 'camera');
+        if (!ws.videoActive || ws.videoMode !== mode) { ws.videoActive = true; ws.videoMode = mode; roomVideo.set(sid, { active: true, speaker: user.name, mode }); }
+        broadcast(sid, { type: 'video_frame', speaker: user.name, mode, data: m.data }, ws);
         return;
       }
 
@@ -298,8 +301,8 @@ function createHub({ db, loadUser, access, server, allowedOrigins = [], ice }) {
         broadcastTeacherAudio(sid, false, null);
       }
       if (ws.videoActive) {
-        roomVideo.set(sid, { active: false, speaker: null });
-        broadcast(sid, { type: 'video_state', active: false, speaker: null }, ws);
+        roomVideo.set(sid, { active: false, speaker: null, mode: null });
+        broadcast(sid, { type: 'video_state', active: false, speaker: null, mode: null }, ws);
       }
       if (ws.studentVideoActive) {
         roomStudentVideos.get(sid)?.delete(user.id);

@@ -7,7 +7,7 @@ import { api, wsBaseUrl } from '../services/api.js';
  *  - reconnects with exponential back-off, re-sending finals that were not acknowledged (the server de-duplicates by `cid`)
  *  - all server state lives in one reducer so React renders from a single source of truth
  */
-const initial = { captions: [], interim: null, presence: [], flags: {}, requests: {}, studentAlerts: [], notifications: [], session: null, teacherVideo: { active: false, speaker: null, frame: null }, teacherAudioActive: false, teacherAudioOwned: false, teacherAudioError: null, audioListening: false, audioListeners: [], iceServers: [], studentVideos: {} };
+const initial = { captions: [], interim: null, presence: [], flags: {}, requests: {}, studentAlerts: [], notifications: [], session: null, teacherVideo: { active: false, speaker: null, mode: 'camera', frame: null }, teacherAudioActive: false, teacherAudioOwned: false, teacherAudioError: null, audioListening: false, audioListeners: [], iceServers: [], studentVideos: {} };
 
 export function reducer(state, a) {
   switch (a.type) {
@@ -23,7 +23,7 @@ export function reducer(state, a) {
         flags: a.flags || {},
         requests: a.requests || {},
         session: a.session || null,
-        teacherVideo: a.video ? { active: Boolean(a.video.active), speaker: a.video.speaker || null, frame: null } : { active: false, speaker: null, frame: null },
+        teacherVideo: a.video ? { active: Boolean(a.video.active), speaker: a.video.speaker || null, mode: a.video.mode === 'screen' ? 'screen' : 'camera', frame: null } : { active: false, speaker: null, mode: 'camera', frame: null },
         teacherAudioActive: Boolean(a.teacherAudioActive),
         teacherAudioOwned: Boolean(a.teacherAudioOwned),
         teacherAudioError: null,
@@ -70,8 +70,8 @@ export function reducer(state, a) {
       return { ...state, notifications: state.notifications.map((item) => ({ ...item, read: true })) };
     }
     case 'clear_notifications': return { ...state, notifications: [] };
-    case 'video_state': return { ...state, teacherVideo: { active: Boolean(a.active), speaker: a.speaker || null, frame: a.active ? state.teacherVideo.frame : null } };
-    case 'video_frame': return { ...state, teacherVideo: { active: true, speaker: a.speaker || state.teacherVideo.speaker, frame: a.data } };
+    case 'video_state': return { ...state, teacherVideo: { active: Boolean(a.active), speaker: a.speaker || null, mode: a.mode === 'screen' ? 'screen' : 'camera', frame: a.active ? state.teacherVideo.frame : null } };
+    case 'video_frame': return { ...state, teacherVideo: { active: true, speaker: a.speaker || state.teacherVideo.speaker, mode: a.mode === 'screen' ? 'screen' : (state.teacherVideo.mode || 'camera'), frame: a.data } };
     case 'student_video_state': {
       const prev = state.studentVideos[a.userId];
       return { ...state, studentVideos: { ...state.studentVideos, [a.userId]: { userId: a.userId, name: a.name || prev?.name || 'Student', active: Boolean(a.active), frame: a.active ? (prev?.frame || null) : null } } };
@@ -149,8 +149,8 @@ export function useWebSocket(sessionId) {
               request: m.kind
             }
           }); break;
-          case 'video_state': dispatch({ type: 'video_state', active: m.active, speaker: m.speaker }); break;
-          case 'video_frame': dispatch({ type: 'video_frame', speaker: m.speaker, data: m.data }); break;
+          case 'video_state': dispatch({ type: 'video_state', active: m.active, speaker: m.speaker, mode: m.mode }); break;
+          case 'video_frame': dispatch({ type: 'video_frame', speaker: m.speaker, mode: m.mode, data: m.data }); break;
           case 'student_video_state': dispatch({ type: 'student_video_state', userId: m.userId, name: m.name, active: m.active }); break;
           case 'student_video_frame': dispatch({ type: 'student_video_frame', userId: m.userId, name: m.name, data: m.data }); break;
           case 'teacher_audio_state': dispatch({ type: 'teacher_audio_state', active: m.active, owned: m.owned, error: m.error }); break;

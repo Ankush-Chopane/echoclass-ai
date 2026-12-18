@@ -442,16 +442,24 @@ export function LiveClassroomPage() {
         {/* Left Main Stage: Video + (Teacher Student Grid) + Live Captions */}
         <div className={`lg:col-span-8 flex-col gap-4 ${mobileTab === 'stage' || (isTeacher && mobileTab === 'room') ? 'flex' : 'hidden lg:flex'}`}>
           {isTeacher && (
-            <section className={`rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-xl ${showVideoStage && mobileTab === 'stage' ? '' : showVideoStage ? 'hidden lg:block' : 'hidden'}`} aria-label="Teacher video preview">
+            <section className={`rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-xl ${showVideoStage && mobileTab === 'stage' ? '' : showVideoStage ? 'hidden lg:block' : 'hidden'}`} aria-label={teacherCam.isScreen ? 'Teacher screen share preview' : 'Teacher video preview'}>
               <div className="px-3.5 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between text-xs text-slate-300">
                 <span className="font-semibold flex items-center gap-2">
                   <span className="inline-block w-2 h-2 rounded-full bg-rose-500 animate-pulse" aria-hidden="true" />
-                  Your live video (visible to students)
+                  {teacherCam.isScreen ? 'Sharing your screen (visible to students)' : 'Your live video (visible to students)'}
                 </span>
-                <Button variant="danger" size="sm" onClick={teacherCam.stop}>Turn off video</Button>
+                <Button variant="danger" size="sm" onClick={teacherCam.stop}>
+                  {teacherCam.isScreen ? 'Stop sharing' : 'Turn off video'}
+                </Button>
               </div>
-              <div className="relative bg-black aspect-video max-h-[240px] sm:max-h-[340px] mx-auto flex items-center justify-center">
-                <video ref={teacherCam.videoRef} playsInline muted className="w-full h-full object-contain -scale-x-100" aria-label="Teacher camera preview" />
+              <div className={`relative bg-black aspect-video mx-auto flex items-center justify-center ${teacherCam.isScreen ? 'max-h-[300px] sm:max-h-[420px]' : 'max-h-[240px] sm:max-h-[340px]'}`}>
+                <video
+                  ref={teacherCam.videoRef}
+                  playsInline
+                  muted
+                  className={`w-full h-full object-contain ${teacherCam.isScreen ? '' : '-scale-x-100'}`}
+                  aria-label={teacherCam.isScreen ? 'Teacher screen share preview' : 'Teacher camera preview'}
+                />
               </div>
               <div className="px-4 py-3 bg-slate-900 border-t border-slate-800 min-h-[3.25rem] flex items-center" aria-live="polite">
                 {videoSubtitleText ? (
@@ -459,26 +467,33 @@ export function LiveClassroomPage() {
                     {videoSubtitleText}
                   </p>
                 ) : (
-                  <p className="text-xs text-slate-400 italic">Start your microphone to show live speech subtitles below your video.</p>
+                  <p className="text-xs text-slate-400 italic">Start your microphone to show live speech subtitles below your {teacherCam.isScreen ? 'shared screen' : 'video'}.</p>
                 )}
               </div>
             </section>
           )}
 
           {!isTeacher && showVideoStage && (
-            <section className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-xl" aria-label="Teacher live video">
+            <section className="rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-xl" aria-label={teacherVideo.mode === 'screen' ? 'Teacher shared screen' : 'Teacher live video'}>
               <div className="px-3.5 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between text-xs text-slate-300">
                 <span className="font-semibold flex items-center gap-2">
                   <span className="inline-block w-2 h-2 rounded-full bg-rose-500 animate-pulse" aria-hidden="true" />
-                  {teacherVideo.speaker ? `${teacherVideo.speaker} (Teacher)` : 'Teacher live video'}
+                  {teacherVideo.speaker ? `${teacherVideo.speaker} (Teacher)` : 'Teacher'}
+                  {teacherVideo.mode === 'screen' && <span className="text-emerald-300">· Screen share</span>}
                 </span>
-                <span className="text-[11px] text-emerald-400 font-bold tracking-wider">LIVE VIDEO</span>
+                <span className="text-[11px] text-emerald-400 font-bold tracking-wider">
+                  {teacherVideo.mode === 'screen' ? 'LIVE SCREEN' : 'LIVE VIDEO'}
+                </span>
               </div>
-              <div className="relative bg-black aspect-video max-h-[240px] sm:max-h-[340px] mx-auto flex items-center justify-center">
+              <div className={`relative bg-black aspect-video mx-auto flex items-center justify-center ${teacherVideo.mode === 'screen' ? 'max-h-[300px] sm:max-h-[420px]' : 'max-h-[240px] sm:max-h-[340px]'}`}>
                 {teacherVideo.frame ? (
-                  <img src={teacherVideo.frame} alt="Teacher live video" className="w-full h-full object-contain -scale-x-100" />
+                  <img
+                    src={teacherVideo.frame}
+                    alt={teacherVideo.mode === 'screen' ? 'Teacher shared screen' : 'Teacher live video'}
+                    className={`w-full h-full object-contain ${teacherVideo.mode === 'screen' ? '' : '-scale-x-100'}`}
+                  />
                 ) : (
-                  <p className="text-xs text-slate-400">Connecting to teacher video…</p>
+                  <p className="text-xs text-slate-400">Connecting to teacher {teacherVideo.mode === 'screen' ? 'screen' : 'video'}…</p>
                 )}
               </div>
               <div className="px-4 py-3 bg-slate-900 border-t border-slate-800 min-h-[3.25rem] flex items-center" aria-live="polite">
@@ -663,16 +678,26 @@ export function LiveClassroomPage() {
                     <Button variant={micOn ? 'danger' : 'primary'} size="sm" className="w-full" onClick={micOn ? mic.stop : mic.start} aria-pressed={micOn} disabled={readOnly || !browserMic.supported}>
                       {micOn ? '■ Stop mic' : '🎙 Start mic'}
                     </Button>
-                    <Button variant={teacherCam.active ? 'danger' : 'secondary'} size="sm" className="w-full" onClick={teacherCam.active ? teacherCam.stop : teacherCam.start} aria-pressed={teacherCam.active} disabled={readOnly || teacherCam.status === 'starting'}>
-                      {teacherCam.active ? '■ Stop video' : teacherCam.status === 'starting' ? 'Starting…' : '📹 Start video'}
+                    <Button variant={teacherCam.isCamera ? 'danger' : 'secondary'} size="sm" className="w-full" onClick={teacherCam.isCamera ? teacherCam.stop : teacherCam.start} aria-pressed={teacherCam.isCamera} disabled={readOnly || teacherCam.status === 'starting'}>
+                      {teacherCam.isCamera ? '■ Stop video' : teacherCam.status === 'starting' && teacherCam.mode === 'camera' ? 'Starting…' : '📹 Start video'}
                     </Button>
                   </div>
+                  <Button
+                    variant={teacherCam.isScreen ? 'danger' : 'secondary'}
+                    size="sm"
+                    className="w-full"
+                    onClick={teacherCam.isScreen ? teacherCam.stop : teacherCam.startScreen}
+                    aria-pressed={teacherCam.isScreen}
+                    disabled={readOnly || teacherCam.status === 'starting'}
+                  >
+                    {teacherCam.isScreen ? '■ Stop screen sharing' : teacherCam.status === 'starting' && teacherCam.mode === 'screen' ? 'Starting screen…' : '🖥️ Share screen (slides / PDF)'}
+                  </Button>
                   <div className="flex flex-wrap items-center gap-2 text-[11px]">
                     <span className={`px-2 py-0.5 rounded-full border ${micOn ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`} role="status" aria-live="polite">
                       {ENGINE_STATE[browserMic.state]}
                     </span>
                     <span className={`px-2 py-0.5 rounded-full border ${teacherCam.active ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-400'}`}>
-                      {teacherCam.active ? 'Video on' : 'Video off'}
+                      {teacherCam.isScreen ? 'Sharing screen' : teacherCam.isCamera ? 'Video on' : 'Video off'}
                     </span>
                   </div>
                   {teacherCam.error && <p role="alert" className="text-xs text-rose-300">{teacherCam.error}</p>}
