@@ -51,9 +51,17 @@ export function LiveClassroomPage() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState('stage'); // stage | controls | room
   const [showJumpLatest, setShowJumpLatest] = useState(false);
+  const [camFilter, setCamFilter] = useState('all'); // all | on
+  const [camCollapsed, setCamCollapsed] = useState(false);
+  const [nowTick, setNowTick] = useState(() => Date.now());
   const cooldown = useRef({});
   const scroller = useRef(null);
   const stick = useRef(true);
+
+  useEffect(() => {
+    const id = setInterval(() => setNowTick(Date.now()), 5000);
+    return () => clearInterval(id);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -179,6 +187,26 @@ export function LiveClassroomPage() {
   const videoSubtitleIsInterim = Boolean(localInterim || interim?.text);
   const showVideoStage = isTeacher ? (teacherCam.status === 'starting' || teacherCam.active) : teacherVideo.active;
   const studentsInRoom = presence.filter((p) => p.role === 'student');
+  const activityBySpeaker = new Map();
+  for (const n of notifications) {
+    if (n?.speaker) activityBySpeaker.set(n.speaker, n);
+  }
+  const ACTIVE_WINDOW_MS = 30_000;
+  const sortedStudents = [...studentsInRoom].sort((a, b) => {
+    const actA = activityBySpeaker.get(a.name);
+    const actB = activityBySpeaker.get(b.name);
+    const recentA = actA && nowTick - actA.receivedAt < ACTIVE_WINDOW_MS ? actA.receivedAt : 0;
+    const recentB = actB && nowTick - actB.receivedAt < ACTIVE_WINDOW_MS ? actB.receivedAt : 0;
+    if (recentA !== recentB) return recentB - recentA; // most recent signer/speaker first
+    const camA = studentVideos[a.id]?.active ? 1 : 0;
+    const camB = studentVideos[b.id]?.active ? 1 : 0;
+    if (camA !== camB) return camB - camA; // cameras on next
+    return String(a.name || '').localeCompare(String(b.name || ''));
+  });
+  const activeCamCount = studentsInRoom.filter((s) => studentVideos[s.id]?.active).length;
+  const visibleStudents = camFilter === 'on'
+    ? sortedStudents.filter((s) => studentVideos[s.id]?.active || (activityBySpeaker.get(s.name) && nowTick - activityBySpeaker.get(s.name).receivedAt < ACTIVE_WINDOW_MS))
+    : sortedStudents;
   const initials = (name) => String(name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() || '').join('') || '?';
   const unreadNotifications = notifications.filter((item) => !item.read).length;
 
@@ -319,10 +347,10 @@ export function LiveClassroomPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* Left Main Stage: Video + Live Captions + (Teacher Student Grid on desktop) */}
-        <div className={`lg:col-span-8 flex-col gap-4 ${mobileTab === 'stage' ? 'flex' : 'hidden lg:flex'}`}>
+        {/* Left Main Stage: Video + (Teacher Student Grid) + Live Captions */}
+        <div className={`lg:col-span-8 flex-col gap-4 ${mobileTab === 'stage' || (isTeacher && mobileTab === 'room') ? 'flex' : 'hidden lg:flex'}`}>
           {isTeacher && (
-            <section className={`rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-xl ${showVideoStage ? '' : 'hidden'}`} aria-label="Teacher video preview">
+            <section className={`rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-xl ${showVideoStage && mobileTab === 'stage' ? '' : showVideoStage ? 'hidden lg:block' : 'hidden'}`} aria-label="Teacher video preview">
               <div className="px-3.5 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between text-xs text-slate-300">
                 <span className="font-semibold flex items-center gap-2">
                   <span className="inline-block w-2 h-2 rounded-full bg-rose-500 animate-pulse" aria-hidden="true" />
@@ -373,8 +401,79 @@ export function LiveClassroomPage() {
             </section>
           )}
 
+          {/* Teacher: Zoom-style Student Camera Gallery (auto-promotes active signers/speakers to the top) */}
+          {isTeacher && (
+            <section className={`p-3.5 sm:p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex-col gap-3 shadow-lg shadow-black/20 ${mobileTab === 'stage' || mobileTab === 'room' ? 'flex' : 'hidden lg:flex'}`} aria-labelledby="students-grid-h">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <h2 id="students-grid-h" className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                    👥 Student Cameras ({studentsInRoom.length})
+                  </h2>
+                  <span className="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold">
+                    {activeCamCount} on
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 text-[11px]">
+                  <button type="button" onClick={() => setCamFilter('all')} className={`px-2 py-1 rounded-lg font-semibold transition-colors ${camFilter === 'all' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}>
+                    All ({studentsInRoom.length})
+                  </button>
+                  <button type="button" onClick={() => setCamFilter('on')} className={`px-2 py-1 rounded-lg font-semibold transition-colors ${camFilter === 'on' ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}`}>
+                    Cam on ({activeCamCount})
+                  </button>
+                  <button type="button" onClick={() => setCamCollapsed((c) => !c)} className="px-2 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 font-semibold">
+                    {camCollapsed ? 'Show' : 'Hide'}
+                  </button>
+                </div>
+              </div>
+              {!camCollapsed && (
+                visibleStudents.length === 0 ? (
+                  <p className="text-xs text-slate-400 italic py-4 text-center bg-slate-950/60 rounded-xl border border-slate-800/80">
+                    {studentsInRoom.length === 0 ? 'Waiting for students to enter the live class…' : 'No students have their camera on right now.'}
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 max-h-[300px] overflow-y-auto pr-1">
+                    {visibleStudents.map((s) => {
+                      const sv = studentVideos[s.id];
+                      const camOn = Boolean(sv?.active && sv?.frame);
+                      const act = activityBySpeaker.get(s.name);
+                      const isRecentlyActive = Boolean(act && nowTick - act.receivedAt < ACTIVE_WINDOW_MS);
+                      const badgeText = isRecentlyActive
+                        ? (act.kind === 'request'
+                          ? (REQUEST_BUTTONS.find(([k]) => k === act.request)?.[2] || 'Request')
+                          : `${act.source === 'sign' ? '🤟 ' : '💬 '}${act.text}`)
+                        : '';
+                      return (
+                        <div key={s.id} className={`relative aspect-video rounded-xl overflow-hidden bg-slate-950 flex items-center justify-center transition-all ${isRecentlyActive ? 'border-2 border-amber-400 ring-2 ring-amber-400/50 shadow-lg shadow-amber-950/30' : 'border border-slate-800'}`}>
+                          {camOn ? (
+                            <img src={sv.frame} alt={`${s.name} camera`} className="w-full h-full object-cover -scale-x-100" />
+                          ) : (
+                            <div className="flex flex-col items-center gap-1 text-center px-2">
+                              <span className={`w-8 h-8 rounded-full border font-bold text-xs flex items-center justify-center ${isRecentlyActive ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-800 border-slate-700 text-emerald-300'}`}>
+                                {initials(s.name)}
+                              </span>
+                              <span className="text-[10px] text-slate-400">{sv?.active ? 'Connecting…' : 'Cam off'}</span>
+                            </div>
+                          )}
+                          {isRecentlyActive && (
+                            <div className="absolute top-1.5 inset-x-1.5 px-2 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[10px] font-extrabold truncate shadow">
+                              {badgeText}
+                            </div>
+                          )}
+                          <div className="absolute inset-x-0 bottom-0 px-2 py-1 bg-gradient-to-t from-black/85 via-black/50 to-transparent flex items-center justify-between gap-1 text-[11px]">
+                            <span className="text-white font-medium truncate">{s.name}</span>
+                            <span className={`shrink-0 w-2 h-2 rounded-full ${isRecentlyActive ? 'bg-amber-400 animate-pulse' : camOn ? 'bg-emerald-400' : 'bg-slate-500'}`} aria-hidden="true" />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )
+              )}
+            </section>
+          )}
+
           {/* Live Captions Stream */}
-          <section className={`relative flex flex-col bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-xl ${showVideoStage ? 'h-[45vh] sm:h-[48vh] min-h-[260px]' : 'h-[60vh] lg:h-[calc(100vh-14rem)] min-h-[320px]'}`} aria-label="Live captions">
+          <section className={`relative flex-col bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-xl ${mobileTab === 'stage' ? 'flex' : 'hidden lg:flex'} ${showVideoStage ? 'h-[45vh] sm:h-[48vh] min-h-[260px]' : 'h-[60vh] lg:h-[calc(100vh-14rem)] min-h-[320px]'}`} aria-label="Live captions">
             <div className="px-4 py-2.5 border-b border-slate-800 bg-slate-900/70 flex justify-between items-center text-xs text-slate-400">
               <span className="font-semibold text-slate-200 flex items-center gap-1.5">💬 Live captions</span>
               <span>Text size: <b className="text-slate-200">{captionSize}px</b></span>
@@ -523,51 +622,8 @@ export function LiveClassroomPage() {
             )}
           </div>
 
-          {/* Room & Student Cameras section */}
+          {/* Room & Requests section */}
           <div className={`flex-col gap-4 ${mobileTab === 'room' ? 'flex' : 'hidden lg:flex'}`}>
-            {isTeacher && (
-              <section className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col gap-3 shadow-lg shadow-black/20" aria-labelledby="students-grid-h">
-                <div className="flex items-center justify-between gap-2">
-                  <h2 id="students-grid-h" className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                    👥 Student Cameras ({studentsInRoom.length})
-                  </h2>
-                  <span className="text-[11px] text-emerald-400 font-semibold">
-                    {studentsInRoom.filter((s) => studentVideos[s.id]?.active).length} active
-                  </span>
-                </div>
-                {studentsInRoom.length === 0 ? (
-                  <p className="text-xs text-slate-400 italic py-4 text-center bg-slate-950/60 rounded-xl border border-slate-800/80">
-                    Waiting for students to enter the live class…
-                  </p>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {studentsInRoom.map((s) => {
-                      const sv = studentVideos[s.id];
-                      const camOn = Boolean(sv?.active && sv?.frame);
-                      return (
-                        <div key={s.id} className="relative aspect-video rounded-xl overflow-hidden bg-slate-950 border border-slate-800 flex items-center justify-center">
-                          {camOn ? (
-                            <img src={sv.frame} alt={`${s.name} camera`} className="w-full h-full object-cover -scale-x-100" />
-                          ) : (
-                            <div className="flex flex-col items-center gap-1 text-center px-2">
-                              <span className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 text-emerald-300 font-bold text-xs flex items-center justify-center">
-                                {initials(s.name)}
-                              </span>
-                              <span className="text-[10px] text-slate-400">{sv?.active ? 'Connecting…' : 'Cam off'}</span>
-                            </div>
-                          )}
-                          <div className="absolute inset-x-0 bottom-0 px-2 py-1 bg-gradient-to-t from-black/85 via-black/50 to-transparent flex items-center justify-between gap-1 text-[11px]">
-                            <span className="text-white font-medium truncate">{s.name}</span>
-                            <span className={`shrink-0 w-2 h-2 rounded-full ${camOn ? 'bg-emerald-400' : 'bg-slate-500'}`} aria-hidden="true" />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
-            )}
-
             {isTeacher && (
               <section className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-lg shadow-black/20" aria-labelledby="req-h">
                 <h2 id="req-h" className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-2">Student Requests</h2>
