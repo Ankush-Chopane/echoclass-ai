@@ -331,7 +331,7 @@ export function LiveClassroomPage() {
 
   return (
     <div className="flex flex-col gap-3 sm:gap-4 pb-24">
-      {/* Top Classroom Bar (status & title only — actions live in the bottom dock) */}
+      {/* Top Classroom Bar (status, title & top-right notification bell) */}
       <header className="p-3 sm:p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-3 shadow-lg shadow-black/20">
         <div className="flex items-center gap-3 min-w-0">
           <StatusBadge status={badgeStatus} label={badgeLabel} />
@@ -340,54 +340,37 @@ export function LiveClassroomPage() {
             <h1 className="text-base sm:text-lg font-extrabold text-white leading-tight truncate">{lectureTitle}</h1>
           </div>
         </div>
-        <p className="text-xs text-slate-400 shrink-0" aria-live="polite">{presence.length} {presence.length === 1 ? 'person' : 'people'}</p>
+        <div className="flex items-center gap-2 shrink-0">
+          <p className="hidden sm:block text-xs text-slate-400" aria-live="polite">{presence.length} {presence.length === 1 ? 'person' : 'people'}</p>
+          {isTeacher && (
+            <button
+              type="button"
+              onClick={() => {
+                const opening = !notificationsOpen;
+                setNotificationsOpen(opening);
+                if (opening) ws.markNotificationsRead();
+              }}
+              aria-label={`Notifications${unreadNotifications > 0 ? ` (${unreadNotifications} unread)` : ''}`}
+              title="Student notifications"
+              className="relative p-2 rounded-xl border border-slate-700/80 bg-slate-950/70 hover:bg-slate-800 text-slate-100 transition-colors"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0" />
+              </svg>
+              {unreadNotifications > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 min-w-[1.15rem] h-[1.15rem] px-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black flex items-center justify-center leading-none">
+                  {unreadNotifications > 99 ? '99+' : unreadNotifications}
+                </span>
+              )}
+            </button>
+          )}
+        </div>
       </header>
 
       <div className="sr-only" role="status" aria-live="polite">{`Connection: ${badgeLabel}`}</div>
 
-      {isTeacher && notificationsOpen && (
-        <section ref={notificationsSectionRef} id="student-notifications" className="rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-xl" aria-label="Student notification history">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-bold text-white">Student notifications</h2>
-            <div className="flex gap-2">
-              {notifications.length > 0 && <Button size="sm" variant="secondary" onClick={ws.clearNotifications}>Clear history</Button>}
-              <Button size="sm" variant="secondary" onClick={() => setNotificationsOpen(false)}>Close</Button>
-            </div>
-          </div>
-          {notifications.length === 0
-            ? <p className="text-sm text-slate-400">Student messages and requests will appear here.</p>
-            : <ol className="max-h-80 space-y-2 overflow-y-auto" aria-live="polite">
-                {[...notifications].reverse().map((notification) => {
-                  const isRequest = notification.kind === 'request';
-                  const requestLabel = REQUEST_BUTTONS.find(([kind]) => kind === notification.request)?.[2];
-                  return (
-                    <li key={notification.id} className={`rounded-xl border p-3 ${notification.read ? 'border-slate-700 bg-slate-950/60' : 'border-amber-500/70 bg-amber-950/20'}`}>
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-sm font-semibold text-amber-200">
-                          {isRequest ? `Student request · ${notification.speaker}` : `Student message · ${notification.speaker}`}
-                          {!notification.read && <span className="ml-2 text-xs text-amber-300">New</span>}
-                        </p>
-                        <time className="text-xs text-slate-400" dateTime={new Date(notification.receivedAt).toISOString()}>
-                          {new Date(notification.receivedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-                        </time>
-                      </div>
-                      <p className="mt-1 break-words text-sm text-white">
-                        {isRequest ? requestLabel || 'Needs your attention' : notification.text}
-                        {!isRequest && notification.source === 'sign' && <span className="ml-1 text-xs text-purple-300">(hand gesture)</span>}
-                      </p>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        <Button size="sm" onClick={() => mic.start()} disabled={readOnly}>🎙 Start microphone to reply</Button>
-                        <Button size="sm" variant="secondary" onClick={() => speakText(`${notification.speaker} says: ${isRequest ? requestLabel || 'Needs your attention' : notification.text}`, language)}>🔊 Speak</Button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>}
-        </section>
-      )}
-
-      {isTeacher && studentAlerts.length > 0 && (
-        <aside className="fixed top-20 right-3 z-50 w-[calc(100vw-1.5rem)] sm:w-[min(26rem,calc(100vw-2rem))] max-h-[60vh] overflow-y-auto flex flex-col gap-2" aria-label="New student messages and requests">
+      {isTeacher && studentAlerts.length > 0 && !notificationsOpen && (
+        <aside className="fixed top-20 right-3 z-50 w-[calc(100vw-1.5rem)] sm:w-[min(26rem,calc(100vw-2rem))] max-h-[55vh] overflow-y-auto flex flex-col gap-2" aria-label="New student messages and requests">
           {[...studentAlerts].reverse().map((alert) => {
             const requestLabel = REQUEST_BUTTONS.find(([kind]) => kind === alert.request)?.[2];
             const isRequest = alert.kind === 'request';
@@ -424,7 +407,7 @@ export function LiveClassroomPage() {
             );
           })}
           {studentAlerts.length > 1 && (
-            <Button size="sm" variant="secondary" className="self-end" onClick={ws.clearStudentAlerts}>Dismiss all alerts</Button>
+            <Button size="sm" variant="secondary" className="self-end shadow-lg" onClick={ws.clearStudentAlerts}>Dismiss all alerts</Button>
           )}
         </aside>
       )}
@@ -830,6 +813,46 @@ export function LiveClassroomPage() {
           <Button variant="danger" onClick={endLecture} loading={ending}>End lecture</Button>
         </div>
       </Modal>
+
+      {isTeacher && (
+        <Modal isOpen={notificationsOpen} onClose={() => setNotificationsOpen(false)} title="Student notifications">
+          {notifications.length === 0 ? (
+            <p className="text-sm text-slate-400">Student messages and requests will appear here.</p>
+          ) : (
+            <ol className="space-y-2" aria-live="polite">
+              {[...notifications].reverse().map((notification) => {
+                const isRequest = notification.kind === 'request';
+                const requestLabel = REQUEST_BUTTONS.find(([kind]) => kind === notification.request)?.[2];
+                return (
+                  <li key={notification.id} className={`rounded-xl border p-3 ${notification.read ? 'border-slate-700 bg-slate-950/60' : 'border-amber-500/70 bg-amber-950/20'}`}>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm font-semibold text-amber-200">
+                        {isRequest ? `Student request · ${notification.speaker}` : `Student message · ${notification.speaker}`}
+                        {!notification.read && <span className="ml-2 text-xs text-amber-300">New</span>}
+                      </p>
+                      <time className="text-xs text-slate-400" dateTime={new Date(notification.receivedAt).toISOString()}>
+                        {new Date(notification.receivedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                      </time>
+                    </div>
+                    <p className="mt-1 break-words text-sm text-white">
+                      {isRequest ? requestLabel || 'Needs your attention' : notification.text}
+                      {!isRequest && notification.source === 'sign' && <span className="ml-1 text-xs text-purple-300">(hand gesture)</span>}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <Button size="sm" onClick={() => { mic.start(); setNotificationsOpen(false); }} disabled={readOnly}>🎙 Start mic to reply</Button>
+                      <Button size="sm" variant="secondary" onClick={() => speakText(`${notification.speaker} says: ${isRequest ? requestLabel || 'Needs your attention' : notification.text}`, language)}>🔊 Speak</Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          <div className="sticky bottom-0 bg-slate-900 pt-3 pb-1 mt-3 border-t border-slate-800 flex justify-end gap-2">
+            {notifications.length > 0 && <Button size="sm" variant="secondary" onClick={ws.clearNotifications}>Clear history</Button>}
+            <Button size="sm" onClick={() => setNotificationsOpen(false)}>Close</Button>
+          </div>
+        </Modal>
+      )}
 
       <Modal isOpen={participantsOpen} onClose={() => setParticipantsOpen(false)} title={`Participants (${presence.length})`}>
         {presence.length === 0 ? (

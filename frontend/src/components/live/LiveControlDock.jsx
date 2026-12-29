@@ -15,17 +15,17 @@ function DockButton({ icon, label, onClick, active = false, danger = false, disa
       title={title || label}
       aria-label={title || label}
       aria-pressed={ariaPressed}
-      className={`relative flex flex-col items-center justify-center min-w-[3.4rem] sm:min-w-[4.5rem] px-2 py-1.5 rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${tone}`}
+      className={`relative flex-1 min-w-0 sm:flex-none sm:min-w-[4.5rem] flex flex-col items-center justify-center px-0.5 sm:px-2 py-1.5 rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${tone}`}
     >
-      <span className="relative flex items-center justify-center w-6 h-6">
+      <span className="relative flex items-center justify-center w-5 h-5 sm:w-6 sm:h-6">
         {icon}
         {badge > 0 && (
-          <span className="absolute -top-1.5 -right-2.5 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black flex items-center justify-center leading-none">
+          <span className="absolute -top-1.5 -right-2 min-w-[1rem] h-[1rem] px-1 rounded-full bg-amber-500 text-slate-950 text-[9px] sm:text-[10px] font-black flex items-center justify-center leading-none">
             {badge > 99 ? '99+' : badge}
           </span>
         )}
       </span>
-      <span className="text-[10px] sm:text-[11px] font-semibold mt-0.5 leading-none whitespace-nowrap">{label}</span>
+      <span className="text-[9.5px] sm:text-[11px] font-semibold mt-0.5 leading-none whitespace-nowrap tracking-tight sm:tracking-normal">{label}</span>
     </button>
   );
 }
@@ -144,108 +144,88 @@ export function LiveControlDock({
   return (
     <nav
       aria-label="Live classroom controls"
-      className="fixed bottom-0 inset-x-0 z-40 border-t border-slate-800/90 bg-slate-950/95 backdrop-blur-md shadow-[0_-8px_30px_rgba(0,0,0,0.45)]"
+      className="fixed bottom-0 inset-x-0 z-40 border-t border-slate-800/90 bg-slate-950/95 backdrop-blur-md shadow-[0_-8px_30px_rgba(0,0,0,0.45)] pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="max-w-7xl mx-auto px-2 sm:px-6 h-[4.25rem] flex items-center justify-between gap-1">
-        {/* Left: Primary Media Controls */}
-        <div className="flex items-center gap-0.5 sm:gap-1.5">
+      <div className="max-w-7xl mx-auto px-1 sm:px-6 h-[4.15rem] sm:h-[4.25rem] flex items-center justify-between gap-0.5 sm:gap-2">
+        <DockButton
+          icon={<MicIcon on={micOn} />}
+          label={micOn ? 'Mic On' : (isTeacher ? 'Mic Off' : 'Speak')}
+          active={micOn}
+          danger={isTeacher && !micOn}
+          disabled={readOnly || !micSupported}
+          onClick={onToggleMic}
+          ariaPressed={micOn}
+          title={micOn ? 'Stop microphone' : (isTeacher ? 'Start microphone' : 'Speak your message (voice-to-text)')}
+        />
+        <DockButton
+          icon={<VideoIcon on={camOn} />}
+          label={camOn ? 'Video On' : 'Video'}
+          active={camOn}
+          danger={isTeacher && !camOn}
+          disabled={readOnly || camBusy}
+          onClick={onToggleCam}
+          ariaPressed={camOn}
+          title={camOn ? 'Turn off video' : 'Turn on camera'}
+        />
+        <DockButton
+          icon={<UsersIcon />}
+          label="Participants"
+          badge={presenceCount}
+          onClick={onOpenRoom}
+          title={`Participants (${presenceCount})`}
+        />
+        <DockButton
+          icon={<CaptionsIcon />}
+          label="Captions"
+          onClick={onOpenStage}
+          title="Show live captions"
+        />
+        {isTeacher ? (
           <DockButton
-            icon={<MicIcon on={micOn} />}
-            label={micOn ? 'Mic On' : (isTeacher ? 'Mic Off' : 'Speak')}
-            active={micOn}
-            danger={isTeacher && !micOn}
-            disabled={readOnly || !micSupported}
-            onClick={onToggleMic}
-            ariaPressed={micOn}
-            title={micOn ? 'Stop microphone' : (isTeacher ? 'Start microphone' : 'Speak your message (voice-to-text)')}
-          />
-          <DockButton
-            icon={<VideoIcon on={camOn} />}
-            label={camOn ? 'Video On' : 'Video'}
-            active={camOn}
-            danger={isTeacher && !camOn}
+            icon={<ShareIcon />}
+            label={screenOn ? 'Stop' : 'Share'}
+            active={screenOn}
             disabled={readOnly || camBusy}
-            onClick={onToggleCam}
-            ariaPressed={camOn}
-            title={camOn ? 'Turn off video' : 'Turn on camera'}
+            onClick={onToggleScreen}
+            ariaPressed={screenOn}
+            title={screenOn ? 'Stop screen sharing' : 'Share screen (slides / PDF)'}
           />
-        </div>
-
-        {/* Center: Navigation & Actions */}
-        <div className="flex items-center gap-0.5 sm:gap-2">
-          <DockButton
-            icon={<UsersIcon />}
-            label="Participants"
-            badge={presenceCount}
-            onClick={onOpenRoom}
-            title={`Participants (${presenceCount})`}
-          />
-          <DockButton
-            icon={<CaptionsIcon />}
-            label="Captions"
-            onClick={onOpenStage}
-            title="Show live captions"
-          />
-          {isTeacher ? (
-            <>
-              <DockButton
-                icon={<ShareIcon />}
-                label={screenOn ? 'Stop' : 'Share'}
-                active={screenOn}
-                disabled={readOnly || camBusy}
-                onClick={onToggleScreen}
-                ariaPressed={screenOn}
-                title={screenOn ? 'Stop screen sharing' : 'Share screen (slides / PDF)'}
-              />
-              <DockButton
-                icon={<BellIcon />}
-                label="Alerts"
-                badge={unreadAlerts}
-                onClick={onToggleAlerts}
-                title="Student notifications"
-              />
-            </>
-          ) : (
-            <>
-              <DockButton
-                icon={<VolumeIcon on={audioOn} />}
-                label={audioOn ? 'Listening' : 'Audio'}
-                active={audioOn}
-                disabled={readOnly || (!audioOn && !audioAvailable)}
-                onClick={onToggleAudio}
-                ariaPressed={audioOn}
-                title={audioOn ? 'Mute teacher audio' : audioAvailable ? 'Listen to teacher audio' : 'Teacher audio is off'}
-              />
-              <DockButton
-                icon={<HandIcon />}
-                label="Sign"
-                onClick={onOpenControls}
-                title="Open sign dictionary & quick phrases"
-              />
-            </>
-          )}
-          <div className="hidden sm:block">
+        ) : (
+          <>
             <DockButton
-              icon={<FocusIcon />}
-              label={focusMode ? 'Exit' : 'Focus'}
-              active={focusMode}
-              onClick={onToggleFocus}
-              title="Toggle Focus Mode"
+              icon={<VolumeIcon on={audioOn} />}
+              label={audioOn ? 'Listening' : 'Audio'}
+              active={audioOn}
+              disabled={readOnly || (!audioOn && !audioAvailable)}
+              onClick={onToggleAudio}
+              ariaPressed={audioOn}
+              title={audioOn ? 'Mute teacher audio' : audioAvailable ? 'Listen to teacher audio' : 'Teacher audio is off'}
             />
-          </div>
-        </div>
-
-        {/* Right: End / Leave */}
-        <div className="flex items-center">
+            <DockButton
+              icon={<HandIcon />}
+              label="Sign"
+              onClick={onOpenControls}
+              title="Open sign dictionary & quick phrases"
+            />
+          </>
+        )}
+        <div className="hidden sm:block">
           <DockButton
-            icon={<EndIcon />}
-            label={isTeacher ? 'End' : 'Leave'}
-            danger
-            disabled={isTeacher && readOnly}
-            onClick={onEndOrLeave}
-            title={isTeacher ? 'End lecture and save transcript' : 'Leave class'}
+            icon={<FocusIcon />}
+            label={focusMode ? 'Exit' : 'Focus'}
+            active={focusMode}
+            onClick={onToggleFocus}
+            title="Toggle Focus Mode"
           />
         </div>
+        <DockButton
+          icon={<EndIcon />}
+          label={isTeacher ? 'End' : 'Leave'}
+          danger
+          disabled={isTeacher && readOnly}
+          onClick={onEndOrLeave}
+          title={isTeacher ? 'End lecture and save transcript' : 'Leave class'}
+        />
       </div>
     </nav>
   );
