@@ -58,6 +58,48 @@ function renderHighlightedCaption(text, firstName) {
   ));
 }
 
+function SwipeableAlert({ onDismiss, children }) {
+  const startX = useRef(null);
+  const [offsetX, setOffsetX] = useState(0);
+  const [dragging, setDragging] = useState(false);
+
+  const onTouchStart = (e) => {
+    startX.current = e.touches[0].clientX;
+    setDragging(true);
+  };
+  const onTouchMove = (e) => {
+    if (startX.current === null) return;
+    setOffsetX(e.touches[0].clientX - startX.current);
+  };
+  const onTouchEnd = () => {
+    if (Math.abs(offsetX) > 85) {
+      setOffsetX(offsetX > 0 ? 360 : -360);
+      setTimeout(() => onDismiss(), 120);
+    } else {
+      setOffsetX(0);
+    }
+    startX.current = null;
+    setDragging(false);
+  };
+
+  return (
+    <section
+      role="alert"
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+      style={{
+        transform: `translateX(${offsetX}px)`,
+        opacity: Math.max(0.2, 1 - Math.abs(offsetX) / 260),
+        transition: dragging ? 'none' : 'transform 0.18s ease-out, opacity 0.18s ease-out'
+      }}
+      className="rounded-2xl border-2 border-amber-400 bg-slate-950 shadow-2xl shadow-black/60 p-3.5 animate-fade-in touch-pan-y"
+    >
+      {children}
+    </section>
+  );
+}
+
 export function LiveClassroomPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -87,6 +129,8 @@ export function LiveClassroomPage() {
   const [attentionCue, setAttentionCue] = useState(null);
   const [askingCapId, setAskingCapId] = useState(null);
   const [askText, setAskText] = useState('');
+  const [studentMedia, setStudentMedia] = useState({ camOn: false, camBusy: false, micOn: false, micSupported: true });
+  const signPanelRef = useRef(null);
   const lastSpokenAlertId = useRef(null);
   const lastSeenCapId = useRef(null);
   const cooldown = useRef({});
@@ -348,7 +392,7 @@ export function LiveClassroomPage() {
             const requestLabel = REQUEST_BUTTONS.find(([kind]) => kind === alert.request)?.[2];
             const isRequest = alert.kind === 'request';
             return (
-              <section key={alert.id} role="alert" className="rounded-2xl border-2 border-amber-400 bg-slate-950 shadow-2xl shadow-black/60 p-3.5 animate-fade-in">
+              <SwipeableAlert key={alert.id} onDismiss={() => ws.dismissStudentAlert(alert.id)}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-amber-200">
@@ -361,19 +405,22 @@ export function LiveClassroomPage() {
                   </div>
                   <button type="button" onClick={() => ws.dismissStudentAlert(alert.id)} aria-label="Dismiss student alert" className="shrink-0 rounded-lg px-2 py-1 text-slate-300 hover:bg-slate-800 hover:text-white">✕</button>
                 </div>
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  {micOn
-                    ? <p role="status" className="text-xs text-emerald-300 font-medium">Mic on — speak your reply.</p>
-                    : <Button size="sm" onClick={() => mic.start()} disabled={readOnly}>🎙 Start mic to reply</Button>}
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => speakText(`${alert.speaker} says: ${isRequest ? requestLabel || 'Needs your attention' : alert.text}`, language)}
-                  >
-                    🔊 Speak
-                  </Button>
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {micOn
+                      ? <p role="status" className="text-xs text-emerald-300 font-medium">Mic on — speak your reply.</p>
+                      : <Button size="sm" onClick={() => mic.start()} disabled={readOnly}>🎙 Start mic to reply</Button>}
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => speakText(`${alert.speaker} says: ${isRequest ? requestLabel || 'Needs your attention' : alert.text}`, language)}
+                    >
+                      🔊 Speak
+                    </Button>
+                  </div>
+                  <span className="sm:hidden text-[10px] text-slate-400">Swipe to dismiss →</span>
                 </div>
-              </section>
+              </SwipeableAlert>
             );
           })}
           {studentAlerts.length > 1 && (
@@ -730,7 +777,16 @@ export function LiveClassroomPage() {
                   </div>
                 </section>
 
-                <SignInputPanel onSend={studentSend} onRequest={(k) => request(k, k.replace('_', ' '))} sendRaw={sendRaw} lang={language} disabled={readOnly} />
+                <SignInputPanel
+                  ref={signPanelRef}
+                  onSend={studentSend}
+                  onRequest={(k) => request(k, k.replace('_', ' '))}
+                  sendRaw={sendRaw}
+                  lang={language}
+                  disabled={readOnly}
+                  hideTopControls
+                  onStatusChange={setStudentMedia}
+                />
               </>
             )}
           </div>
@@ -811,12 +867,24 @@ export function LiveClassroomPage() {
         isTeacher={isTeacher}
         readOnly={readOnly}
         presenceCount={presence.length}
-        micOn={micOn}
-        micSupported={browserMic.supported}
-        onToggleMic={micOn ? mic.stop : mic.start}
-        camOn={teacherCam.isCamera}
-        camBusy={teacherCam.status === 'starting'}
-        onToggleCam={teacherCam.isCamera ? teacherCam.stop : teacherCam.start}
+        micOn={isTeacher ? micOn : studentMedia.micOn}
+        micSupported={isTeacher ? browserMic.supported : studentMedia.micSupported}
+        onToggleMic={() => {
+          if (isTeacher) { if (micOn) mic.stop(); else mic.start(); }
+          else {
+            if (!studentMedia.micOn) setMobileTab('controls');
+            signPanelRef.current?.toggleMic();
+          }
+        }}
+        camOn={isTeacher ? teacherCam.isCamera : studentMedia.camOn}
+        camBusy={isTeacher ? teacherCam.status === 'starting' : studentMedia.camBusy}
+        onToggleCam={() => {
+          if (isTeacher) { if (teacherCam.isCamera) teacherCam.stop(); else teacherCam.start(); }
+          else {
+            if (!studentMedia.camOn) setMobileTab('controls');
+            signPanelRef.current?.toggleCam();
+          }
+        }}
         screenOn={teacherCam.isScreen}
         onToggleScreen={teacherCam.isScreen ? teacherCam.stop : teacherCam.startScreen}
         audioOn={audioListening}

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, forwardRef, useImperativeHandle } from 'react';
 import Gestures from '@echoclass/shared/gestures';
 import { SUPPORTED_GESTURES } from '@echoclass/shared/constants';
 import { useHandTracker } from '../../hooks/useHandTracker';
@@ -34,7 +34,10 @@ const PERMISSION_TEXT = { granted: 'Allowed', denied: 'Blocked', prompt: 'Ask on
  * Student input: REAL camera gestures (MediaPipe) when the camera and model are working, plus quick phrases and typing, which always work.
  * A message is labelled "sign" only when every word in it came from a camera-recognised pose.
  */
-export function SignInputPanel({ onSend, onRequest, sendRaw, lang = 'en-IN', disabled = false, compact = false }) {
+export const SignInputPanel = forwardRef(function SignInputPanel(
+  { onSend, onRequest, sendRaw, lang = 'en-IN', disabled = false, compact = false, hideTopControls = false, onStatusChange },
+  ref
+) {
   const [buffer, setBuffer] = useState([]);              // [{ text, via: 'gesture' | 'phrase' | 'typed' }]
   const [auto, setAuto] = useState(true);
   const [typed, setTyped] = useState('');
@@ -79,6 +82,16 @@ export function SignInputPanel({ onSend, onRequest, sendRaw, lang = 'en-IN', dis
       if (clean) onSend(clean, 'student');
     }
   });
+
+  const camBusy = t.status === 'starting' || t.status === 'loading-model';
+  useImperativeHandle(ref, () => ({
+    toggleCam: () => (t.running ? t.stop() : t.start()),
+    toggleMic: () => (voice.listening ? voice.stop() : voice.start())
+  }), [t, voice]);
+
+  useEffect(() => {
+    onStatusChange?.({ camOn: t.running, camBusy, micOn: voice.listening, micSupported: voice.supported });
+  }, [onStatusChange, t.running, camBusy, voice.listening, voice.supported]);
 
   // Relay compact camera frames to the teacher while the student's camera is active.
   useEffect(() => {
@@ -148,9 +161,11 @@ export function SignInputPanel({ onSend, onRequest, sendRaw, lang = 'en-IN', dis
           </h3>
           <p className="text-[11px] text-slate-400 mt-0.5">Camera sign recognition runs in your browser. Your teacher sees your tile while camera is on.</p>
         </div>
-        <Button variant={t.running ? 'danger' : 'primary'} size="sm" className="shrink-0" onClick={t.running ? t.stop : t.start} disabled={disabled || t.status === 'starting' || t.status === 'loading-model'}>
-          {t.running ? '■ Stop camera' : t.status === 'starting' || t.status === 'loading-model' ? 'Starting…' : '📷 Turn on camera'}
-        </Button>
+        {!hideTopControls && (
+          <Button variant={t.running ? 'danger' : 'primary'} size="sm" className="shrink-0" onClick={t.running ? t.stop : t.start} disabled={disabled || t.status === 'starting' || t.status === 'loading-model'}>
+            {t.running ? '■ Stop camera' : t.status === 'starting' || t.status === 'loading-model' ? 'Starting…' : '📷 Turn on camera'}
+          </Button>
+        )}
       </div>
 
       {t.error && <div role="alert" className="text-xs rounded-xl border border-rose-500/40 bg-rose-500/10 text-rose-300 p-3">{t.error.message}</div>}
@@ -211,17 +226,19 @@ export function SignInputPanel({ onSend, onRequest, sendRaw, lang = 'en-IN', dis
       <form onSubmit={sendTyped} className="flex gap-2">
         <label htmlFor="typed-msg" className="sr-only">Type a message to the class</label>
         <input id="typed-msg" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={300} disabled={disabled} placeholder="Type or tap Speak…" className="flex-1 min-w-0 bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/70" />
-        <Button
-          type="button"
-          size="sm"
-          variant={voice.listening ? 'danger' : 'secondary'}
-          aria-pressed={voice.listening}
-          disabled={disabled || !voice.supported}
-          onClick={voice.listening ? voice.stop : voice.start}
-          title={voice.supported ? (voice.listening ? 'Stop speaking' : 'Speak your message (voice-to-text)') : 'Speech recognition not supported in this browser'}
-        >
-          {voice.listening ? '■ Stop' : '🎙 Speak'}
-        </Button>
+        {!hideTopControls && (
+          <Button
+            type="button"
+            size="sm"
+            variant={voice.listening ? 'danger' : 'secondary'}
+            aria-pressed={voice.listening}
+            disabled={disabled || !voice.supported}
+            onClick={voice.listening ? voice.stop : voice.start}
+            title={voice.supported ? (voice.listening ? 'Stop speaking' : 'Speak your message (voice-to-text)') : 'Speech recognition not supported in this browser'}
+          >
+            {voice.listening ? '■ Stop' : '🎙 Speak'}
+          </Button>
+        )}
         <Button type="submit" size="sm" disabled={disabled || !typed.trim()}>Send</Button>
       </form>
       {(voice.listening || voiceInterim) && (
@@ -297,4 +314,4 @@ export function SignInputPanel({ onSend, onRequest, sendRaw, lang = 'en-IN', dis
       )}
     </section>
   );
-}
+});

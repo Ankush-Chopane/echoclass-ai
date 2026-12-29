@@ -149,50 +149,26 @@ export function LiveControlDock({
       <div className="max-w-7xl mx-auto px-2 sm:px-6 h-[4.25rem] flex items-center justify-between gap-1">
         {/* Left: Primary Media Controls */}
         <div className="flex items-center gap-0.5 sm:gap-1.5">
-          {isTeacher ? (
-            <>
-              <DockButton
-                icon={<MicIcon on={micOn} />}
-                label={micOn ? 'Mic On' : 'Mic Off'}
-                active={micOn}
-                danger={!micOn}
-                disabled={readOnly || !micSupported}
-                onClick={onToggleMic}
-                ariaPressed={micOn}
-                title={micOn ? 'Stop microphone' : 'Start microphone'}
-              />
-              <DockButton
-                icon={<VideoIcon on={camOn} />}
-                label={camOn ? 'Video On' : 'Video'}
-                active={camOn}
-                danger={!camOn}
-                disabled={readOnly || camBusy}
-                onClick={onToggleCam}
-                ariaPressed={camOn}
-                title={camOn ? 'Turn off video' : 'Turn on video'}
-              />
-            </>
-          ) : (
-            <>
-              <DockButton
-                icon={<VolumeIcon on={audioOn} />}
-                label={audioOn ? 'Listening' : 'Audio'}
-                active={audioOn}
-                disabled={readOnly || (!audioOn && !audioAvailable)}
-                onClick={onToggleAudio}
-                ariaPressed={audioOn}
-                title={audioOn ? 'Mute teacher audio' : audioAvailable ? 'Listen to teacher audio' : 'Teacher audio is off'}
-              />
-              <DockButton
-                icon={<BellIcon />}
-                label="Cues"
-                active={cueAlertsOn}
-                onClick={onToggleCueAlerts}
-                ariaPressed={cueAlertsOn}
-                title={cueAlertsOn ? 'Disable cue flash/vibration alerts' : 'Enable cue flash/vibration alerts'}
-              />
-            </>
-          )}
+          <DockButton
+            icon={<MicIcon on={micOn} />}
+            label={micOn ? 'Mic On' : (isTeacher ? 'Mic Off' : 'Speak')}
+            active={micOn}
+            danger={isTeacher && !micOn}
+            disabled={readOnly || !micSupported}
+            onClick={onToggleMic}
+            ariaPressed={micOn}
+            title={micOn ? 'Stop microphone' : (isTeacher ? 'Start microphone' : 'Speak your message (voice-to-text)')}
+          />
+          <DockButton
+            icon={<VideoIcon on={camOn} />}
+            label={camOn ? 'Video On' : 'Video'}
+            active={camOn}
+            danger={isTeacher && !camOn}
+            disabled={readOnly || camBusy}
+            onClick={onToggleCam}
+            ariaPressed={camOn}
+            title={camOn ? 'Turn off video' : 'Turn on camera'}
+          />
         </div>
 
         {/* Center: Navigation & Actions */}
@@ -230,12 +206,23 @@ export function LiveControlDock({
               />
             </>
           ) : (
-            <DockButton
-              icon={<HandIcon />}
-              label="Sign"
-              onClick={onOpenControls}
-              title="Open sign camera & quick phrases"
-            />
+            <>
+              <DockButton
+                icon={<VolumeIcon on={audioOn} />}
+                label={audioOn ? 'Listening' : 'Audio'}
+                active={audioOn}
+                disabled={readOnly || (!audioOn && !audioAvailable)}
+                onClick={onToggleAudio}
+                ariaPressed={audioOn}
+                title={audioOn ? 'Mute teacher audio' : audioAvailable ? 'Listen to teacher audio' : 'Teacher audio is off'}
+              />
+              <DockButton
+                icon={<HandIcon />}
+                label="Sign"
+                onClick={onOpenControls}
+                title="Open sign dictionary & quick phrases"
+              />
+            </>
           )}
           <div className="hidden sm:block">
             <DockButton
