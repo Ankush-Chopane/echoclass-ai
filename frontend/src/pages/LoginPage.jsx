@@ -69,7 +69,7 @@ export function LoginPage() {
             {[
               ['🎙️', 'Live Speech Captions', 'Instant subtitles below teacher video & in the caption stream.'],
               ['🤟', 'Sign Gesture Alerts', 'Students communicate via camera hand gestures or quick phrases.'],
-              ['📝', 'Searchable Transcripts', 'Export SRT, VTT, TXT, JSON and AI study notes after class.']
+              ['📝', 'Searchable Transcripts', 'Download PDF transcripts and review study notes after class.']
             ].map(([icon, title, desc]) => (
               <div key={title} className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex items-start gap-3">
                 <span className="text-xl shrink-0" aria-hidden="true">{icon}</span>
