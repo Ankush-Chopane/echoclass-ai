@@ -11,6 +11,7 @@ import { Button } from '../components/common/Button';
 import { Modal } from '../components/common/Modal';
 import { StatusBadge, LoadingIndicator } from '../components/common/StatusBadge';
 import { SignInputPanel } from '../components/live/SignInputPanel';
+import { LiveControlDock } from '../components/live/LiveControlDock';
 import { SUPPORTED_LANGUAGES, REQUEST_BUTTONS } from '@echoclass/shared/constants';
 
 const CONNECTION = {
@@ -281,7 +282,7 @@ export function LiveClassroomPage() {
   const unreadNotifications = notifications.filter((item) => !item.read).length;
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-4">
+    <div className="flex flex-col gap-3 sm:gap-4 pb-24">
       {/* Top Classroom Bar */}
       <header className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg shadow-black/20">
         <div className="flex items-center gap-3 min-w-0">
@@ -839,6 +840,37 @@ export function LiveClassroomPage() {
           <Button variant="danger" onClick={endLecture} loading={ending}>End lecture</Button>
         </div>
       </Modal>
+
+      <LiveControlDock
+        isTeacher={isTeacher}
+        readOnly={readOnly}
+        presenceCount={presence.length}
+        micOn={micOn}
+        micSupported={browserMic.supported}
+        onToggleMic={micOn ? mic.stop : mic.start}
+        camOn={teacherCam.isCamera}
+        camBusy={teacherCam.status === 'starting'}
+        onToggleCam={teacherCam.isCamera ? teacherCam.stop : teacherCam.start}
+        screenOn={teacherCam.isScreen}
+        onToggleScreen={teacherCam.isScreen ? teacherCam.stop : teacherCam.startScreen}
+        audioOn={audioListening}
+        audioAvailable={teacherAudioActive}
+        onToggleAudio={() => classAudio.listen(!audioListening)}
+        cueAlertsOn={cueAlertsEnabled}
+        onToggleCueAlerts={() => setCueAlertsEnabled((v) => !v)}
+        unreadAlerts={unreadNotifications}
+        onToggleAlerts={() => {
+          const opening = !notificationsOpen;
+          setNotificationsOpen(opening);
+          if (opening) ws.markNotificationsRead();
+        }}
+        focusMode={focusMode}
+        onToggleFocus={toggleFocusMode}
+        onOpenStage={() => { setMobileTab('stage'); scroller.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }}
+        onOpenControls={() => setMobileTab('controls')}
+        onOpenRoom={() => setMobileTab('room')}
+        onEndOrLeave={() => (isTeacher ? setConfirmEnd(true) : navigate(`/classrooms/${id}`))}
+      />
     </div>
   );
 }
