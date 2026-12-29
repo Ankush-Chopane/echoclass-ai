@@ -13,7 +13,6 @@ const ClassroomDetailPage = lazy(() => import('./pages/ClassroomDetailPage').the
 const LiveClassroomPage = lazy(() => import('./pages/LiveClassroomPage').then((m) => ({ default: m.LiveClassroomPage })));
 const TranscriptPage = lazy(() => import('./pages/TranscriptPage').then((m) => ({ default: m.TranscriptPage })));
 const AccountPage = lazy(() => import('./pages/AccountPage').then((m) => ({ default: m.AccountPage })));
-const DemoPage = lazy(() => import('./pages/DemoPage').then((m) => ({ default: m.DemoPage })));
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
@@ -40,7 +39,6 @@ export function App() {
           <Route element={<AppLayout />}>
             <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
             <Route path="/register" element={<PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>} />
-            <Route path="/demo" element={<DemoPage />} />
             <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
             <Route path="/classrooms/:id" element={<ProtectedRoute><ClassroomDetailPage /></ProtectedRoute>} />
             <Route path="/classrooms/:id/live" element={<ProtectedRoute><LiveClassroomPage /></ProtectedRoute>} />

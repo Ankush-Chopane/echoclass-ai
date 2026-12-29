@@ -58,7 +58,6 @@ export function Navbar() {
 
             <nav aria-label="Main" className="hidden sm:flex items-center gap-1.5">
               {isAuthenticated && <Link to="/dashboard" className={navLinkClass('/dashboard')}>Dashboard</Link>}
-              <Link to="/demo" className={navLinkClass('/demo')}>Try Demo</Link>
               {isAuthenticated && <Link to="/account" className={navLinkClass('/account')}>Account</Link>}
             </nav>
           </div>
@@ -124,7 +123,6 @@ export function Navbar() {
               </div>
             )}
             {isAuthenticated && <Link to="/dashboard" className={navLinkClass('/dashboard')} onClick={() => setMobileMenuOpen(false)}>Dashboard</Link>}
-            <Link to="/demo" className={navLinkClass('/demo')} onClick={() => setMobileMenuOpen(false)}>Try Demo</Link>
             {isAuthenticated && <Link to="/account" className={navLinkClass('/account')} onClick={() => setMobileMenuOpen(false)}>Account</Link>}
             {isAuthenticated ? (
               <Button variant="danger" size="sm" onClick={handleLogout} className="mt-1 w-full">Sign Out</Button>

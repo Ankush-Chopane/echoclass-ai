@@ -80,10 +80,6 @@ export function LoginPage() {
               </div>
             ))}
           </div>
-          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 text-xs text-slate-400">
-            <span>Want to test without an account?</span>
-            <Link to="/demo" className="text-emerald-300 font-semibold hover:underline">Try interactive demo →</Link>
-          </div>
         </section>
 
         {/* Right sign-in card */}
