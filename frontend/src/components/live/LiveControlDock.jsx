@@ -25,7 +25,7 @@ function DockButton({ icon, label, onClick, active = false, danger = false, disa
           </span>
         )}
       </span>
-      <span className="text-[9.5px] sm:text-[11px] font-semibold mt-0.5 leading-none whitespace-nowrap tracking-tight sm:tracking-normal">{label}</span>
+      <span className="text-[9px] sm:text-[11px] font-semibold mt-0.5 leading-none max-w-full truncate tracking-tight sm:tracking-normal">{label}</span>
     </button>
   );
 }
@@ -72,12 +72,6 @@ const ShareIcon = () => (
   <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24" aria-hidden="true">
     <rect x="3" y="4" width="18" height="13" rx="2" />
     <path strokeLinecap="round" strokeLinejoin="round" d="M12 13V8m0 0l-2.5 2.5M12 8l2.5 2.5M8 21h8" />
-  </svg>
-);
-
-const BellIcon = () => (
-  <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.9" viewBox="0 0 24 24" aria-hidden="true">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0" />
   </svg>
 );
 
@@ -130,10 +124,6 @@ export function LiveControlDock({
   audioOn,
   audioAvailable,
   onToggleAudio,
-  cueAlertsOn,
-  onToggleCueAlerts,
-  unreadAlerts,
-  onToggleAlerts,
   focusMode,
   onToggleFocus,
   onOpenStage,

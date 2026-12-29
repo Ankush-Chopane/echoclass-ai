@@ -341,7 +341,7 @@ export function LiveClassroomPage() {
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <p className="hidden sm:block text-xs text-slate-400" aria-live="polite">{presence.length} {presence.length === 1 ? 'person' : 'people'}</p>
+          <p className="hidden sm:block text-xs text-slate-400" aria-live="polite">{presence.length} {presence.length === 1 ? 'participant' : 'participants'}</p>
           {isTeacher && (
             <button
               type="button"
@@ -587,7 +587,7 @@ export function LiveClassroomPage() {
             <div ref={scroller} onScroll={onScroll} className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3" role="log" aria-live="off" tabIndex={0} aria-label="Caption history">
               {captions.length === 0 && !interim && !localInterim && (
                 <p className="h-full flex items-center justify-center text-slate-400 text-sm italic text-center px-6">
-                  {isTeacher ? 'Press “Start microphone” and begin teaching, or type a caption. Students see your words here as you speak.' : 'Waiting for the teacher to speak. Captions will appear here.'}
+                  {isTeacher ? 'Tap “Mic” below and begin teaching, or type a caption. Students see your words here as you speak.' : 'Waiting for the teacher to speak. Captions will appear here.'}
                 </p>
               )}
               {(localInterim || interim) && (

@@ -143,7 +143,7 @@ export function Navbar() {
       <Modal
         isOpen={isA11yOpen}
         onClose={() => setIsA11yOpen(false)}
-        title="Accessibility & Display Controls"
+        title="Settings"
       >
         <div className="flex flex-col gap-5">
           <div>
