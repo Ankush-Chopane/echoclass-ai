@@ -283,62 +283,16 @@ export function LiveClassroomPage() {
 
   return (
     <div className="flex flex-col gap-3 sm:gap-4 pb-24">
-      {/* Top Classroom Bar */}
-      <header className="p-3.5 sm:p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg shadow-black/20">
+      {/* Top Classroom Bar (status & title only — actions live in the bottom dock) */}
+      <header className="p-3 sm:p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center justify-between gap-3 shadow-lg shadow-black/20">
         <div className="flex items-center gap-3 min-w-0">
           <StatusBadge status={badgeStatus} label={badgeLabel} />
           <div className="min-w-0">
             <Link to={`/classrooms/${id}`} className="text-[11px] font-semibold text-slate-400 hover:text-emerald-300 transition-colors">← {classroom.name}</Link>
             <h1 className="text-base sm:text-lg font-extrabold text-white leading-tight truncate">{lectureTitle}</h1>
-            <p className="text-xs text-slate-400" aria-live="polite">{presence.length} {presence.length === 1 ? 'person' : 'people'} in the room</p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="ghost" size="sm" onClick={toggleFocusMode} title="Toggle distraction-free Focus Mode">
-            {focusMode ? 'Exit Focus' : '⛶ Focus'}
-          </Button>
-          {isTeacher ? (
-            <>
-              <Button
-                variant={micOn ? 'danger' : 'primary'}
-                size="sm"
-                className="lg:hidden"
-                onClick={micOn ? mic.stop : mic.start}
-                aria-pressed={micOn}
-                disabled={readOnly || !browserMic.supported}
-              >
-                {micOn ? '■ Stop mic' : '🎙 Start mic'}
-              </Button>
-              <Button
-                variant={unreadNotifications > 0 ? 'primary' : 'secondary'}
-                size="sm"
-                aria-expanded={notificationsOpen}
-                onClick={() => {
-                  const opening = !notificationsOpen;
-                  setNotificationsOpen(opening);
-                  if (opening) ws.markNotificationsRead();
-                }}
-              >
-                🔔 Alerts{unreadNotifications > 0 ? ` (${unreadNotifications})` : ''}
-              </Button>
-              <Button variant="danger" size="sm" onClick={() => setConfirmEnd(true)} disabled={readOnly}>
-                ■ End lecture
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                variant={cueAlertsEnabled ? 'secondary' : 'ghost'}
-                size="sm"
-                onClick={() => setCueAlertsEnabled((v) => !v)}
-                title="Flash & vibrate when teacher says your name or important cue words"
-              >
-                {cueAlertsEnabled ? '📳 Cue Alerts: ON' : '📳 Cue Alerts: OFF'}
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => navigate(`/classrooms/${id}`)}>Leave class</Button>
-            </>
-          )}
-        </div>
+        <p className="text-xs text-slate-400 shrink-0" aria-live="polite">{presence.length} {presence.length === 1 ? 'person' : 'people'}</p>
       </header>
 
       <div className="sr-only" role="status" aria-live="polite">{`Connection: ${badgeLabel}`}</div>
@@ -692,32 +646,16 @@ export function LiveClassroomPage() {
             {isTeacher ? (
               <>
                 <section className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col gap-3 shadow-lg shadow-black/20" aria-labelledby="mic-h">
-                  <h2 id="mic-h" className="text-xs font-bold uppercase tracking-wider text-slate-200">Teacher Controls</h2>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button variant={micOn ? 'danger' : 'primary'} size="sm" className="w-full" onClick={micOn ? mic.stop : mic.start} aria-pressed={micOn} disabled={readOnly || !browserMic.supported}>
-                      {micOn ? '■ Stop mic' : '🎙 Start mic'}
-                    </Button>
-                    <Button variant={teacherCam.isCamera ? 'danger' : 'secondary'} size="sm" className="w-full" onClick={teacherCam.isCamera ? teacherCam.stop : teacherCam.start} aria-pressed={teacherCam.isCamera} disabled={readOnly || teacherCam.status === 'starting'}>
-                      {teacherCam.isCamera ? '■ Stop video' : teacherCam.status === 'starting' && teacherCam.mode === 'camera' ? 'Starting…' : '📹 Start video'}
-                    </Button>
-                  </div>
-                  <Button
-                    variant={teacherCam.isScreen ? 'danger' : 'secondary'}
-                    size="sm"
-                    className="w-full"
-                    onClick={teacherCam.isScreen ? teacherCam.stop : teacherCam.startScreen}
-                    aria-pressed={teacherCam.isScreen}
-                    disabled={readOnly || teacherCam.status === 'starting'}
-                  >
-                    {teacherCam.isScreen ? '■ Stop screen sharing' : teacherCam.status === 'starting' && teacherCam.mode === 'screen' ? 'Starting screen…' : '🖥️ Share screen (slides / PDF)'}
-                  </Button>
-                  <div className="flex flex-wrap items-center gap-2 text-[11px]">
-                    <span className={`px-2 py-0.5 rounded-full border ${micOn ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`} role="status" aria-live="polite">
-                      {ENGINE_STATE[browserMic.state]}
-                    </span>
-                    <span className={`px-2 py-0.5 rounded-full border ${teacherCam.active ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-400'}`}>
-                      {teacherCam.isScreen ? 'Sharing screen' : teacherCam.isCamera ? 'Video on' : 'Video off'}
-                    </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 id="mic-h" className="text-xs font-bold uppercase tracking-wider text-slate-200">Caption Settings</h2>
+                    <div className="flex items-center gap-1.5 text-[11px]">
+                      <span className={`px-2 py-0.5 rounded-full border ${micOn ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-300'}`} role="status" aria-live="polite">
+                        {ENGINE_STATE[browserMic.state]}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded-full border ${teacherCam.active ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'bg-slate-950 border-slate-800 text-slate-400'}`}>
+                        {teacherCam.isScreen ? 'Sharing' : teacherCam.isCamera ? 'Video on' : 'Video off'}
+                      </span>
+                    </div>
                   </div>
                   {teacherCam.error && <p role="alert" className="text-xs text-rose-300">{teacherCam.error}</p>}
                   {mic.message && <p role="alert" className="text-xs text-amber-300">{mic.message}</p>}
@@ -770,22 +708,14 @@ export function LiveClassroomPage() {
               </>
             ) : (
               <>
-                <section className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col gap-2.5 shadow-lg shadow-black/20" aria-labelledby="listen-h">
-                  <h2 id="listen-h" className="text-xs font-bold uppercase tracking-wider text-slate-200">Listen to Teacher Audio</h2>
-                  <p className="text-xs text-slate-400">Optional live audio alongside captions. Not recorded.</p>
-                  <Button
-                    variant={audioListening ? 'primary' : 'secondary'}
-                    size="sm"
-                    onClick={() => classAudio.listen(!audioListening)}
-                    aria-pressed={audioListening}
-                    disabled={readOnly || !ws.connected || (!audioListening && !teacherAudioActive)}
-                  >
-                    {audioListening ? '🔊 Listening (Tap to mute)' : teacherAudioActive ? '🔊 Listen to teacher' : 'Teacher audio is off'}
-                  </Button>
-                  <audio ref={classAudio.audioRef} autoPlay controls onPlay={classAudio.playbackStarted} className={audioListening && teacherAudioActive ? 'w-full' : 'hidden'} aria-label="Teacher live audio" />
-                  {classAudio.playbackBlocked && <p role="status" className="text-xs text-amber-200">Playback was blocked. Press play in the audio controls to listen.</p>}
-                  {classAudio.studentError && <p role="alert" className="text-xs text-rose-300">{classAudio.studentError}</p>}
-                </section>
+                {((audioListening && teacherAudioActive) || classAudio.playbackBlocked || classAudio.studentError) && (
+                  <section className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col gap-2.5 shadow-lg shadow-black/20" aria-labelledby="listen-h">
+                    <h2 id="listen-h" className="text-xs font-bold uppercase tracking-wider text-slate-200">Teacher Live Audio</h2>
+                    <audio ref={classAudio.audioRef} autoPlay controls onPlay={classAudio.playbackStarted} className={audioListening && teacherAudioActive ? 'w-full' : 'hidden'} aria-label="Teacher live audio" />
+                    {classAudio.playbackBlocked && <p role="status" className="text-xs text-amber-200">Playback was blocked. Press play in the audio controls to listen.</p>}
+                    {classAudio.studentError && <p role="alert" className="text-xs text-rose-300">{classAudio.studentError}</p>}
+                  </section>
+                )}
 
                 <section className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 shadow-lg shadow-black/20" aria-labelledby="tell-h">
                   <h2 id="tell-h" className="text-xs font-bold uppercase tracking-wider text-slate-200 mb-2.5">Quick Signals to Teacher</h2>
