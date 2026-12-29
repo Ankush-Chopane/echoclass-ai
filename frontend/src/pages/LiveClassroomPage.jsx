@@ -76,6 +76,7 @@ export function LiveClassroomPage() {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [ending, setEnding] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [participantsOpen, setParticipantsOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState('stage'); // stage | controls | room
   const [showJumpLatest, setShowJumpLatest] = useState(false);
   const [camFilter, setCamFilter] = useState('all'); // all | on
@@ -90,6 +91,9 @@ export function LiveClassroomPage() {
   const lastSeenCapId = useRef(null);
   const cooldown = useRef({});
   const scroller = useRef(null);
+  const captionsSectionRef = useRef(null);
+  const controlsSectionRef = useRef(null);
+  const notificationsSectionRef = useRef(null);
   const stick = useRef(true);
 
   useEffect(() => {
@@ -298,7 +302,7 @@ export function LiveClassroomPage() {
       <div className="sr-only" role="status" aria-live="polite">{`Connection: ${badgeLabel}`}</div>
 
       {isTeacher && notificationsOpen && (
-        <section id="student-notifications" className="rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-xl" aria-label="Student notification history">
+        <section ref={notificationsSectionRef} id="student-notifications" className="rounded-2xl border border-slate-700 bg-slate-900 p-4 shadow-xl" aria-label="Student notification history">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-bold text-white">Student notifications</h2>
             <div className="flex gap-2">
@@ -553,7 +557,7 @@ export function LiveClassroomPage() {
           )}
 
           {/* Live Captions Stream */}
-          <section className={`relative flex-col bg-slate-950 rounded-2xl overflow-hidden shadow-xl transition-all ${attentionCue ? 'border-2 border-amber-400 ring-2 ring-amber-400/40' : 'border border-slate-800'} ${mobileTab === 'stage' ? 'flex' : 'hidden lg:flex'} ${showVideoStage ? 'h-[45vh] sm:h-[48vh] min-h-[260px]' : 'h-[60vh] lg:h-[calc(100vh-14rem)] min-h-[320px]'}`} aria-label="Live captions">
+          <section ref={captionsSectionRef} className={`relative flex-col bg-slate-950 rounded-2xl overflow-hidden shadow-xl transition-all ${attentionCue ? 'border-2 border-amber-400 ring-2 ring-amber-400/40' : 'border border-slate-800'} ${mobileTab === 'stage' ? 'flex' : 'hidden lg:flex'} ${showVideoStage ? 'h-[45vh] sm:h-[48vh] min-h-[260px]' : 'h-[60vh] lg:h-[calc(100vh-14rem)] min-h-[320px]'}`} aria-label="Live captions">
             <div className="px-4 py-2.5 border-b border-slate-800 bg-slate-900/70 flex justify-between items-center text-xs text-slate-400">
               <span className="font-semibold text-slate-200 flex items-center gap-1.5">💬 Live captions</span>
               <span>Text size: <b className="text-slate-200">{captionSize}px</b></span>
@@ -642,7 +646,7 @@ export function LiveClassroomPage() {
         {/* Right Side Panel (Controls + Student Cameras + Room) */}
         <div className="lg:col-span-4 flex flex-col gap-4">
           {/* Controls section */}
-          <div className={`flex-col gap-4 ${mobileTab === 'controls' ? 'flex' : 'hidden lg:flex'}`}>
+          <div ref={controlsSectionRef} className={`flex-col gap-4 ${mobileTab === 'controls' ? 'flex' : 'hidden lg:flex'}`}>
             {isTeacher ? (
               <>
                 <section className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col gap-3 shadow-lg shadow-black/20" aria-labelledby="mic-h">
@@ -771,6 +775,38 @@ export function LiveClassroomPage() {
         </div>
       </Modal>
 
+      <Modal isOpen={participantsOpen} onClose={() => setParticipantsOpen(false)} title={`Participants (${presence.length})`}>
+        {presence.length === 0 ? (
+          <p className="text-sm text-slate-400">No one is in the room yet.</p>
+        ) : (
+          <ul className="divide-y divide-slate-800">
+            {presence.map((p) => {
+              const sv = studentVideos[p.id];
+              const camOn = p.role === 'student' ? Boolean(sv?.active) : (isTeacher ? teacherCam.active : teacherVideo.active);
+              return (
+                <li key={p.id ?? p.name} className="py-2.5 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 text-emerald-300 font-bold text-xs flex items-center justify-center shrink-0">
+                      {initials(p.name)}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-white truncate">{p.name}</p>
+                      <p className="text-[11px] text-slate-400 capitalize">{p.role}</p>
+                    </div>
+                  </div>
+                  <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border shrink-0 ${camOn ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'bg-slate-800 border-slate-700 text-slate-400'}`}>
+                    {camOn ? 'Camera on' : 'Camera off'}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <div className="flex justify-end pt-4">
+          <Button variant="secondary" size="sm" onClick={() => setParticipantsOpen(false)}>Close</Button>
+        </div>
+      </Modal>
+
       <LiveControlDock
         isTeacher={isTeacher}
         readOnly={readOnly}
@@ -792,13 +828,22 @@ export function LiveClassroomPage() {
         onToggleAlerts={() => {
           const opening = !notificationsOpen;
           setNotificationsOpen(opening);
-          if (opening) ws.markNotificationsRead();
+          if (opening) {
+            ws.markNotificationsRead();
+            setTimeout(() => notificationsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+          }
         }}
         focusMode={focusMode}
         onToggleFocus={toggleFocusMode}
-        onOpenStage={() => { setMobileTab('stage'); scroller.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }}
-        onOpenControls={() => setMobileTab('controls')}
-        onOpenRoom={() => setMobileTab('room')}
+        onOpenStage={() => {
+          setMobileTab('stage');
+          setTimeout(() => captionsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+        }}
+        onOpenControls={() => {
+          setMobileTab('controls');
+          setTimeout(() => controlsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+        }}
+        onOpenRoom={() => setParticipantsOpen(true)}
         onEndOrLeave={() => (isTeacher ? setConfirmEnd(true) : navigate(`/classrooms/${id}`))}
       />
     </div>

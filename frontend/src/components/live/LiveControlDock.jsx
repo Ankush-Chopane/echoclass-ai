@@ -199,7 +199,7 @@ export function LiveControlDock({
         <div className="flex items-center gap-0.5 sm:gap-2">
           <DockButton
             icon={<UsersIcon />}
-            label="People"
+            label="Participants"
             badge={presenceCount}
             onClick={onOpenRoom}
             title={`Participants (${presenceCount})`}
