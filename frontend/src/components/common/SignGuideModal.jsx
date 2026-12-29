@@ -17,21 +17,21 @@ export function SignGuideModal({ isOpen, onClose, firstTime = false }) {
       title={firstTime ? 'Welcome! Hand Signs You Can Use' : 'Supported Hand Sign Guide'}
       maxWidth="max-w-2xl"
     >
-      <div className="flex flex-col gap-4">
-        <p className="text-sm text-slate-300">
+      <div className="flex flex-col gap-3.5">
+        <p className="text-xs sm:text-sm text-slate-300">
           In any live classroom, turn on your camera and hold one of these <strong className="text-emerald-300">{SUPPORTED_GESTURES.length} hand poses</strong> steady for about a second. EchoClass sends its phrase straight to your teacher as a pop-up alert.
         </p>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-[50vh] overflow-y-auto pr-1">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
           {SUPPORTED_GESTURES.map((g) => (
             <div
               key={g.id}
-              className="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center gap-2.5"
+              className="p-2.5 sm:p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex items-center gap-2.5"
             >
               <span className="text-2xl shrink-0" aria-hidden="true">{g.icon}</span>
               <div className="min-w-0">
                 <div className="text-xs font-bold text-white leading-snug">{g.phrase}</div>
-                <div className="text-[11px] text-slate-400 truncate">Pose: {g.label}</div>
+                <div className="text-[11px] text-slate-400 leading-tight">Pose: {g.label}</div>
               </div>
             </div>
           ))}
@@ -45,8 +45,8 @@ export function SignGuideModal({ isOpen, onClose, firstTime = false }) {
 
         <p className="text-[11px] text-slate-400">{Gestures.CONTEXT}</p>
 
-        <div className="flex justify-end pt-1">
-          <Button onClick={onClose} className="font-bold">
+        <div className="sticky bottom-0 bg-slate-900 pt-3 pb-1 border-t border-slate-800 flex justify-end">
+          <Button onClick={onClose} className="w-full sm:w-auto font-bold">
             {firstTime ? 'Got it, let’s start!' : 'Close'}
           </Button>
         </div>

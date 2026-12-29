@@ -47,15 +47,15 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-lg' 
       <div
         ref={panel}
         tabIndex={-1}
-        className={`relative w-full ${maxWidth} bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl p-6 overflow-hidden z-10`}
+        className={`relative w-full ${maxWidth} max-h-[88dvh] flex flex-col bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl p-4 sm:p-6 overflow-hidden z-10`}
       >
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-800">
-          <h2 id="modal-title" className="text-lg font-bold text-slate-100">
+        <div className="shrink-0 flex items-center justify-between pb-3 mb-3 sm:pb-4 sm:mb-4 border-b border-slate-800">
+          <h2 id="modal-title" className="text-base sm:text-lg font-bold text-slate-100 pr-2">
             {title}
           </h2>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-800 transition-colors"
+            className="shrink-0 text-slate-400 hover:text-slate-200 p-1.5 rounded-lg hover:bg-slate-800 transition-colors"
             aria-label="Close modal"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -64,7 +64,7 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-lg' 
           </button>
         </div>
 
-        <div className="text-slate-200">
+        <div className="flex-1 min-h-0 overflow-y-auto text-slate-200 pr-0.5">
           {children}
         </div>
       </div>
