@@ -435,23 +435,25 @@ export function LiveClassroomPage() {
       )}
 
       {/* Mobile Tab Switcher (hidden on desktop lg+) */}
-      <div className="lg:hidden grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800 sticky top-[4.25rem] z-30 shadow-md">
-        {[
-          ['stage', '🎥 Stage & Captions'],
-          ['controls', isTeacher ? '🎛️ Teach' : '🤟 Sign & Ask'],
-          ['room', `👥 Room (${presence.length})`]
-        ].map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            onClick={() => setMobileTab(k)}
-            className={`py-2 px-2 rounded-lg text-xs font-bold transition-colors truncate ${
-              mobileTab === k ? 'bg-emerald-600 text-white shadow' : 'text-slate-300 hover:bg-slate-800'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="lg:hidden sticky top-16 z-30 -mx-3 px-3 py-2 bg-slate-950/95 backdrop-blur border-b border-slate-800/80">
+        <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800 shadow-md">
+          {[
+            ['stage', '🎥 Live'],
+            ['controls', isTeacher ? '🎛️ Teach' : '🤟 Sign'],
+            ['room', `👥 Room (${presence.length})`]
+          ].map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setMobileTab(k)}
+              className={`py-2 px-2 rounded-lg text-xs font-bold transition-colors truncate ${
+                mobileTab === k ? 'bg-emerald-600 text-white shadow' : 'text-slate-300 hover:bg-slate-800'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
