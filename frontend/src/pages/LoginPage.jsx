@@ -48,10 +48,10 @@ export function LoginPage() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-12rem)] flex items-center justify-center py-6 sm:py-10">
+    <div className="min-h-[calc(100vh-12rem)] flex items-center justify-center py-2 sm:py-10">
       <div className="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-        {/* Left info / hero */}
-        <section className="lg:col-span-6 flex flex-col gap-5 text-center lg:text-left px-2">
+        {/* Left info / hero (below Sign In on mobile) */}
+        <section className="order-2 lg:order-1 lg:col-span-6 flex flex-col gap-5 text-center lg:text-left px-2">
           <div className="inline-flex items-center gap-2 self-center lg:self-start px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 text-xs font-semibold">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
             Sign Language &amp; Speech-to-Text Classroom Assistant
@@ -82,8 +82,8 @@ export function LoginPage() {
           </div>
         </section>
 
-        {/* Right sign-in card */}
-        <div className="lg:col-span-6 flex justify-center">
+        {/* Right sign-in card (first on mobile) */}
+        <div className="order-1 lg:order-2 lg:col-span-6 flex justify-center">
           <div className="w-full max-w-md bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl shadow-black/40 backdrop-blur-sm">
             <div className="text-center mb-6">
               <span className="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 inline-flex items-center justify-center font-black text-white text-2xl shadow-lg shadow-emerald-950/50 mb-3">
