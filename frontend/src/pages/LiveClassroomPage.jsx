@@ -299,6 +299,16 @@ export function LiveClassroomPage() {
           {isTeacher ? (
             <>
               <Button
+                variant={micOn ? 'danger' : 'primary'}
+                size="sm"
+                className="lg:hidden"
+                onClick={micOn ? mic.stop : mic.start}
+                aria-pressed={micOn}
+                disabled={readOnly || !browserMic.supported}
+              >
+                {micOn ? '■ Stop mic' : '🎙 Start mic'}
+              </Button>
+              <Button
                 variant={unreadNotifications > 0 ? 'primary' : 'secondary'}
                 size="sm"
                 aria-expanded={notificationsOpen}
@@ -417,6 +427,12 @@ export function LiveClassroomPage() {
       {status === 'ended' && <div role="status" className="p-3.5 rounded-xl border border-slate-700 bg-slate-900 text-sm">This lecture has ended. Opening the transcript…</div>}
       {status === 'reconnecting' && <div role="status" className="p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-sm">Connection lost. Reconnecting… {isTeacher ? 'Captions you speak meanwhile are kept and sent when the connection returns.' : ''}</div>}
       {notice && NOTICES[notice] && <div role="alert" className="p-3.5 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-sm">{NOTICES[notice]}</div>}
+
+      {isTeacher && mic.message && (
+        <div role="alert" className="lg:hidden p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-xs">
+          {mic.message}
+        </div>
+      )}
 
       {/* Mobile Tab Switcher (hidden on desktop lg+) */}
       <div className="lg:hidden grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-900 border border-slate-800 sticky top-[4.25rem] z-30 shadow-md">
