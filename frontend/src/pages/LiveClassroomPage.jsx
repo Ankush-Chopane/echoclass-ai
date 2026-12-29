@@ -198,19 +198,19 @@ export function LiveClassroomPage() {
     return () => clearTimeout(t);
   }, [attentionCue]);
 
-  useEffect(() => { const el = scroller.current; if (el && stick.current) el.scrollTop = el.scrollHeight; }, [captions, interim, localInterim]);
+  useEffect(() => { const el = scroller.current; if (el && stick.current) el.scrollTop = 0; }, [captions, interim, localInterim]);
   const onScroll = () => {
     const el = scroller.current;
     if (!el) return;
-    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-    stick.current = atBottom;
-    setShowJumpLatest(!atBottom);
+    const atTop = el.scrollTop < 80;
+    stick.current = atTop;
+    setShowJumpLatest(!atTop);
   };
   const jumpToLatest = () => {
     const el = scroller.current;
     if (!el) return;
     stick.current = true;
-    el.scrollTop = el.scrollHeight;
+    el.scrollTop = 0;
     setShowJumpLatest(false);
   };
 
@@ -613,7 +613,13 @@ export function LiveClassroomPage() {
                   {isTeacher ? 'Press “Start microphone” and begin teaching, or type a caption. Students see your words here as you speak.' : 'Waiting for the teacher to speak. Captions will appear here.'}
                 </p>
               )}
-              {captions.map((cap) => {
+              {(localInterim || interim) && (
+                <div className="p-3.5 rounded-xl border-2 border-dashed border-emerald-500/40 bg-emerald-950/20" aria-hidden="true">
+                  <span className="text-xs text-emerald-400 font-semibold block mb-1">{localInterim ? 'You (still recognising…)' : `${interim.speaker} (still recognising…)`}</span>
+                  <p style={{ fontSize: `${captionSize}px`, lineHeight: 1.35 }} className="italic text-emerald-200">{localInterim || interim.text}</p>
+                </div>
+              )}
+              {[...captions].reverse().map((cap) => {
                 const f = flags[cap.id] || {};
                 const st = SOURCE_STYLE[cap.source] || SOURCE_STYLE.speech;
                 return (
@@ -666,16 +672,10 @@ export function LiveClassroomPage() {
                   </article>
                 );
               })}
-              {(localInterim || interim) && (
-                <div className="p-3.5 rounded-xl border-2 border-dashed border-emerald-500/40 bg-emerald-950/20" aria-hidden="true">
-                  <span className="text-xs text-emerald-400 font-semibold block mb-1">{localInterim ? 'You (still recognising…)' : `${interim.speaker} (still recognising…)`}</span>
-                  <p style={{ fontSize: `${captionSize}px`, lineHeight: 1.35 }} className="italic text-emerald-200">{localInterim || interim.text}</p>
-                </div>
-              )}
             </div>
             {showJumpLatest && (
-              <button type="button" onClick={jumpToLatest} className="absolute bottom-11 right-4 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg">
-                ↓ Jump to latest
+              <button type="button" onClick={jumpToLatest} className="absolute top-12 right-4 px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg">
+                ↑ Jump to latest
               </button>
             )}
             <p className="px-4 py-2 text-[11px] text-slate-400 border-t border-slate-800 bg-slate-900/40">Dashed italic lines are still being recognised. Finished lines are saved to the transcript.</p>
