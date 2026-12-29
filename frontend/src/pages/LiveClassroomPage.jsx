@@ -385,23 +385,9 @@ export function LiveClassroomPage() {
                       {isRequest ? requestLabel || 'Needs your attention' : alert.text}
                       {!isRequest && alert.source === 'sign' && <span className="ml-1.5 text-xs text-purple-300">(hand gesture)</span>}
                     </p>
+                    <span className="sm:hidden mt-1.5 inline-block text-[10px] text-slate-400">Swipe to dismiss →</span>
                   </div>
                   <button type="button" onClick={() => ws.dismissStudentAlert(alert.id)} aria-label="Dismiss student alert" className="shrink-0 rounded-lg px-2 py-1 text-slate-300 hover:bg-slate-800 hover:text-white">✕</button>
-                </div>
-                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {micOn
-                      ? <p role="status" className="text-xs text-emerald-300 font-medium">Mic on — speak your reply.</p>
-                      : <Button size="sm" onClick={() => mic.start()} disabled={readOnly}>🎙 Start mic to reply</Button>}
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => speakText(`${alert.speaker} says: ${isRequest ? requestLabel || 'Needs your attention' : alert.text}`, language)}
-                    >
-                      🔊 Speak
-                    </Button>
-                  </div>
-                  <span className="sm:hidden text-[10px] text-slate-400">Swipe to dismiss →</span>
                 </div>
               </SwipeableAlert>
             );
@@ -838,10 +824,6 @@ export function LiveClassroomPage() {
                       {isRequest ? requestLabel || 'Needs your attention' : notification.text}
                       {!isRequest && notification.source === 'sign' && <span className="ml-1 text-xs text-purple-300">(hand gesture)</span>}
                     </p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <Button size="sm" onClick={() => { mic.start(); setNotificationsOpen(false); }} disabled={readOnly}>🎙 Start mic to reply</Button>
-                      <Button size="sm" variant="secondary" onClick={() => speakText(`${notification.speaker} says: ${isRequest ? requestLabel || 'Needs your attention' : notification.text}`, language)}>🔊 Speak</Button>
-                    </div>
                   </li>
                 );
               })}
