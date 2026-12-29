@@ -621,7 +621,7 @@ export function LiveClassroomPage() {
                   <p style={{ fontSize: `${captionSize}px`, lineHeight: 1.35 }} className="italic text-emerald-200">{localInterim || interim.text}</p>
                 </div>
               )}
-              {[...captions].reverse().map((cap) => {
+              {[...captions].sort((a, b) => (b.id ?? 0) - (a.id ?? 0)).map((cap) => {
                 const f = flags[cap.id] || {};
                 const st = SOURCE_STYLE[cap.source] || SOURCE_STYLE.speech;
                 return (
