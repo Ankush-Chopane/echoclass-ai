@@ -730,7 +730,7 @@ export function LiveClassroomPage() {
                   </div>
                 </section>
 
-                <SignInputPanel onSend={studentSend} onRequest={(k) => request(k, k.replace('_', ' '))} sendRaw={sendRaw} disabled={readOnly} />
+                <SignInputPanel onSend={studentSend} onRequest={(k) => request(k, k.replace('_', ' '))} sendRaw={sendRaw} lang={language} disabled={readOnly} />
               </>
             )}
           </div>

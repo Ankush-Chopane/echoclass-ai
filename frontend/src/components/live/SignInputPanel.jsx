@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Gestures from '@echoclass/shared/gestures';
 import { SUPPORTED_GESTURES } from '@echoclass/shared/constants';
 import { useHandTracker } from '../../hooks/useHandTracker';
+import { useSpeechRecognition } from '../../hooks/useSpeechRecognition';
 import { Button } from '../common/Button';
 
 const BY_ID = Object.fromEntries(SUPPORTED_GESTURES.map((g) => [g.id, g]));
@@ -33,10 +34,11 @@ const PERMISSION_TEXT = { granted: 'Allowed', denied: 'Blocked', prompt: 'Ask on
  * Student input: REAL camera gestures (MediaPipe) when the camera and model are working, plus quick phrases and typing, which always work.
  * A message is labelled "sign" only when every word in it came from a camera-recognised pose.
  */
-export function SignInputPanel({ onSend, onRequest, sendRaw, disabled = false, compact = false }) {
+export function SignInputPanel({ onSend, onRequest, sendRaw, lang = 'en-IN', disabled = false, compact = false }) {
   const [buffer, setBuffer] = useState([]);              // [{ text, via: 'gesture' | 'phrase' | 'typed' }]
   const [auto, setAuto] = useState(true);
   const [typed, setTyped] = useState('');
+  const [voiceInterim, setVoiceInterim] = useState('');
   const [phrases, setPhrases] = useState(loadPhrases);
   const [newPhrase, setNewPhrase] = useState('');
   const [addingPhrase, setAddingPhrase] = useState(false);
@@ -68,6 +70,15 @@ export function SignInputPanel({ onSend, onRequest, sendRaw, disabled = false, c
 
   const onGesture = useCallback((id) => { const g = BY_ID[id]; if (g) add(g.phrase, 'gesture', g.request); }, [add]);
   const t = useHandTracker({ onGesture });
+  const voice = useSpeechRecognition({
+    lang,
+    onInterim: (txt) => setVoiceInterim(txt),
+    onFinal: (txt) => {
+      setVoiceInterim('');
+      const clean = String(txt || '').trim();
+      if (clean) onSend(clean, 'student');
+    }
+  });
 
   // Relay compact camera frames to the teacher while the student's camera is active.
   useEffect(() => {
@@ -199,9 +210,27 @@ export function SignInputPanel({ onSend, onRequest, sendRaw, disabled = false, c
 
       <form onSubmit={sendTyped} className="flex gap-2">
         <label htmlFor="typed-msg" className="sr-only">Type a message to the class</label>
-        <input id="typed-msg" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={300} disabled={disabled} placeholder="Type a message to the class…" className="flex-1 bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/70" />
+        <input id="typed-msg" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={300} disabled={disabled} placeholder="Type or tap Speak…" className="flex-1 min-w-0 bg-slate-950 border border-slate-700/80 rounded-xl px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/70" />
+        <Button
+          type="button"
+          size="sm"
+          variant={voice.listening ? 'danger' : 'secondary'}
+          aria-pressed={voice.listening}
+          disabled={disabled || !voice.supported}
+          onClick={voice.listening ? voice.stop : voice.start}
+          title={voice.supported ? (voice.listening ? 'Stop speaking' : 'Speak your message (voice-to-text)') : 'Speech recognition not supported in this browser'}
+        >
+          {voice.listening ? '■ Stop' : '🎙 Speak'}
+        </Button>
         <Button type="submit" size="sm" disabled={disabled || !typed.trim()}>Send</Button>
       </form>
+      {(voice.listening || voiceInterim) && (
+        <div role="status" aria-live="polite" className="px-3 py-1.5 rounded-lg bg-emerald-950/30 border border-emerald-500/30 text-xs text-emerald-200 flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" aria-hidden="true" />
+          <span className="italic truncate">{voiceInterim || 'Listening… speak now'}</span>
+        </div>
+      )}
+      {voice.message && <p role="alert" className="text-[11px] text-amber-300">{voice.message}</p>}
 
       {/* One-tap personal quick phrases for non-speaking students */}
       <div className="rounded-xl bg-slate-950/60 border border-slate-800/80 p-2.5 flex flex-col gap-2">
