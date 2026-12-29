@@ -8,12 +8,7 @@ import { LoadingIndicator, EmptyState } from '../components/common/StatusBadge';
 
 const mmss = (ms) => `${String(Math.floor(ms / 60000)).padStart(2, '0')}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 const List = ({ items, ordered }) => (items?.length ? React.createElement(ordered ? 'ol' : 'ul', { className: `text-sm text-slate-300 space-y-1 ${ordered ? 'list-decimal' : 'list-disc'} list-inside` }, items.map((x, i) => <li key={i}>{x}</li>)) : <p className="text-xs text-slate-400">None found in this lecture.</p>);
-const EXPORT_FORMATS = [
-  { format: 'txt', description: 'plain text (.txt)' },
-  { format: 'srt', description: 'SubRip subtitles (.srt)' },
-  { format: 'vtt', description: 'WebVTT subtitles (.vtt)' },
-  { format: 'json', description: 'JSON data (.json)' }
-];
+const escapeHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 function Highlight({ text, term }) {
   if (!term) return text;
@@ -65,7 +60,61 @@ export function TranscriptPage() {
   }, [id, search]);
   useEffect(() => { if (!meta) return undefined; const t = setTimeout(() => loadCaptions(false), search ? 300 : 0); return () => clearTimeout(t); }, [meta, loadCaptions, search]);
 
-  const download = async (fmt) => { setNotice(`Preparing ${fmt.toUpperCase()}…`); try { const name = await api.exportTranscript(id, fmt); setNotice(`Downloaded ${name}`); } catch (e) { setNotice(e.message); } };
+  const downloadPdf = async () => {
+    setNotice('Preparing PDF…');
+    try {
+      const all = [];
+      let after = 0;
+      for (let i = 0; i < 20; i++) {
+        const r = await api.getCaptions(id, { after, limit: 200 });
+        all.push(...r.items);
+        if (!r.nextAfter) break;
+        after = r.nextAfter;
+      }
+      const win = window.open('', '_blank', 'width=900,height=700');
+      if (!win) { setNotice('Please allow pop-ups to save the PDF.'); return; }
+      const { session: s, classroom: c, summary: sum } = meta;
+      const rowsHtml = all.length
+        ? all.map((cap) => `
+            <div class="row">
+              <div class="meta"><b>${escapeHtml(cap.speaker)}</b> <span class="src">${escapeHtml(cap.source === 'sign' ? 'Sign gesture' : cap.source === 'student' ? 'Student' : cap.source === 'typed' ? 'Typed' : 'Speech')}</span> <span class="time">${mmss(cap.t_ms)}</span></div>
+              <div class="text">${escapeHtml(cap.text)}</div>
+            </div>`).join('')
+        : '<p class="empty">No captions were recorded for this lecture.</p>';
+      const keywordsHtml = sum?.keywords?.length
+        ? `<div class="kw"><strong>Key terms:</strong> ${sum.keywords.map((k) => escapeHtml(k.word)).join(', ')}</div>`
+        : '';
+      win.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>${escapeHtml(s.title)} — EchoClass AI Transcript</title>
+<style>
+  body { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: #0f172a; margin: 32px; line-height: 1.5; }
+  h1 { margin: 0 0 4px; font-size: 24px; }
+  .sub { color: #475569; font-size: 13px; margin: 0 0 16px; }
+  .kw { background: #ecfdf5; border: 1px solid #a7f3d0; padding: 10px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 18px; }
+  .row { border-bottom: 1px solid #e2e8f0; padding: 10px 0; page-break-inside: avoid; }
+  .meta { font-size: 12px; color: #475569; margin-bottom: 2px; }
+  .src { background: #f1f5f9; padding: 1px 6px; border-radius: 4px; font-size: 11px; margin-left: 6px; }
+  .time { float: right; font-family: monospace; }
+  .text { font-size: 15px; color: #0f172a; }
+  .empty { color: #64748b; font-style: italic; }
+  @media print { body { margin: 18px; } }
+</style>
+</head>
+<body>
+  <h1>${escapeHtml(s.title)}</h1>
+  <p class="sub">${escapeHtml(c.name)} · ${escapeHtml(new Date(s.started_at).toLocaleString())} · ${all.length} captions · ${mmss(sum.stats.durationMs)}</p>
+  ${keywordsHtml}
+  ${rowsHtml}
+  <script>window.onload = () => { window.print(); };<\/script>
+</body>
+</html>`);
+      win.document.close();
+      setNotice('Choose “Save as PDF” in the print dialog.');
+    } catch (e) { setNotice(e.message); }
+  };
 
   async function generate(force) {
     setConsentOpen(false); setAgree(false);
@@ -95,7 +144,7 @@ export function TranscriptPage() {
           <p className="text-xs text-slate-400 mt-1.5">{new Date(session.started_at).toLocaleString()} · {meta.captionCount} captions · {mmss(summary.stats.durationMs)} · {summary.stats.words} words{summary.stats.wordsPerMinute ? ` · ${summary.stats.wordsPerMinute} words/min` : ''} · {totalRequests} student requests</p>
         </div>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Download transcript">
-          {EXPORT_FORMATS.map(({ format, description }) => <Button key={format} variant="secondary" size="sm" title={`Download ${description}`} aria-label={`Download transcript as ${description}`} onClick={() => download(format)}>⬇ {format.toUpperCase()}</Button>)}
+          <Button variant="primary" size="sm" onClick={downloadPdf}>⬇ Download PDF</Button>
           {isTeacher && <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>🗑 Delete</Button>}
         </div>
       </header>
